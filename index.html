@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emerald Green Environment Trust</title>
+  <meta name="description"
+    content="Emerald Green Environment Trust — Restoring ecosystems, nurturing urban forests, and building a sustainable future in Mumbai and beyond." />
+  <!-- Favicon using the transparent logo -->
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
+  <!-- Google Fonts for an earthy, editorial aesthetic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+
+  <!-- Navigation Bar (Reordered: About Us -> Blog -> Mission & Vision -> Our Work -> Location) -->
+  <header class="navbar" id="top">
+    <div class="container nav-container">
+      <a href="#about" class="nav-brand" aria-label="Emerald Green Environment Trust Home">
+        <img src="logo.png" alt="Emerald Green Environment Trust Logo" class="nav-logo" />
+        <div class="nav-brand-text">
+          <span class="brand-title">Emerald Green</span>
+          <span class="brand-subtitle">Environment Trust</span>
+        </div>
+      </a>
+
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation menu" aria-expanded="false">
+        <span class="bar"></span>
+        <span class="bar"></span>
+        <span class="bar"></span>
+      </button>
+
+      <nav class="nav-menu" id="navMenu" aria-label="Primary Navigation">
+        <a href="#about" class="nav-link">About Us</a>
+        <a href="#blog" class="nav-link">Blog</a>
+        <a href="#mission-vision" class="nav-link">Mission &amp; Vision</a>
+        <a href="#work" class="nav-link">Our Work</a>
+        <a href="#location" class="nav-link">Location</a>
+        <a href="#work" class="btn btn-primary nav-cta">Join Now</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. About Us Section (Logo on the Left + Join Now guiding to Our Work) -->
+    <section id="about" class="section about-section">
+      <div class="container about-grid">
+        <div class="about-logo-wrapper">
+          <div class="logo-frame">
+            <img src="logo.png" alt="Hands cradling a green earth with a growing tree — Emerald Green Environment Trust"
+              class="about-logo-img" />
+          </div>
+          <div class="logo-badge">
+            <span>Rooted in Aarey, Growing for the Planet</span>
+          </div>
+        </div>
+
+        <div class="about-content">
+          <span class="eyebrow">About Us</span>
+          <h1 class="hero-title">Holding the Earth in Care, Restoring Nature’s Balance.</h1>
+          <p class="lead-text">
+            <strong>Emerald Green Environment Trust</strong> is a community-driven environmental conservation
+            organization based in the green heart of Goregaon East, Mumbai. Inspired by the belief that the planet’s
+            future rests in our collective hands, we work tirelessly to protect urban biodiversity, reforest degraded
+            lands, and empower citizens toward sustainable living.
+          </p>
+          <p class="body-text">
+            From safeguarding native flora around Aarey’s forest corridors to leading zero-waste cleanups, watershed
+            restoration, and environmental literacy drives, every initiative we undertake is designed to heal the soil
+            and nurture resilient ecosystems for generations to come.
+          </p>
+
+          <div class="about-actions">
+            <a href="#work" class="btn btn-primary btn-large">
+              <span>Join Now — Explore Our Work</span>
+              <svg class="icon-arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M5 12h14M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+            <a href="#location" class="btn btn-outline btn-large">Get in Touch</a>
+          </div>
+
+          <div class="impact-strip" aria-label="Key Impact Highlights">
+            <div class="impact-item">
+              <span class="impact-number">15,000+</span>
+              <span class="impact-label">Native Saplings Planted</span>
+            </div>
+            <div class="impact-item">
+              <span class="impact-number">120+</span>
+              <span class="impact-label">Community Drives</span>
+            </div>
+            <div class="impact-item">
+              <span class="impact-number">4,500+</span>
+              <span class="impact-label">Active Volunteers</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Home Page Blog Title Spotlight just below About Us, guiding readers to the Blog section -->
+      <div class="container">
+        <div class="home-blog-spotlight" id="homeBlogSpotlight">
+          <div class="spotlight-left">
+            <span class="eyebrow spotlight-badge">Latest Publication • Featured Research</span>
+            <h2 class="spotlight-title" id="homeBlogTitle">
+              Population Density &amp; Urban Green Cover: Ecological Balance in Growing Cities
+            </h2>
+            <p class="spotlight-subtitle" id="homeBlogMeta">
+              Want to read the full study along with public PDF and Google Sheets data sources?
+            </p>
+          </div>
+          <div class="spotlight-actions">
+            <a href="#blog" class="btn btn-primary btn-large" id="guideToBlogBtn">
+              <span>Read Full Article in Blog</span>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M12 5v14M5 12l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Blog Section (Written Article in Blog Header + Public Sheets & PDF Sources + Instant Drive Sync) -->
+    <section id="blog" class="section blog-section">
+      <div class="container">
+        <div class="blog-header-row">
+          <div>
+            <span class="eyebrow">Field Notes &amp; Publications</span>
+            <h2 class="section-title">Emerald Green Environmental Blog</h2>
+            <p class="section-subtitle">
+              Live research articles, field reports, and open public sources synced directly from our Google Drive
+              archive.
+            </p>
+          </div>
+          <div class="blog-sync-controls">
+            <span class="sync-pill" id="driveSyncStatus" role="status" aria-live="polite">
+              <span class="status-dot"></span>
+              <span id="driveSyncText">Connecting to Drive...</span>
+            </span>
+            <button type="button" class="btn btn-outline" id="syncNowBtn">
+              <span>Sync Now</span>
+            </button>
+            <a href="https://drive.google.com/drive/folders/1id547FTD7hEQrRtxNWsNoKK-8jEWHjnz?usp=drive_link"
+              target="_blank" rel="noopener noreferrer" class="btn btn-primary" id="openDriveFolderBtn">
+              <span>Open Drive Folder</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path d="M7 17L17 7M17 7H8M17 7V16" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- Notice Banner when Drive folder is private / awaiting public sharing -->
+        <div class="drive-notice" id="driveAuthNotice" hidden>
+          <strong>Drive Access Notice:</strong>
+          <span id="driveAuthMessage">
+            To reflect newly uploaded Google Drive files automatically, ensure the Drive folder is shared as “Anyone
+            with the link → Viewer” (or configure a Google API key / service account in the Python backend). Showing
+            ready-to-sync preview below.
+          </span>
+        </div>
+
+        <!-- Blog Header Featured Article (Written Article + Public PDF & Sheets Sources) -->
+        <article class="blog-header-article" id="featuredArticleCard">
+          <div class="featured-article-top">
+            <div class="featured-meta-row">
+              <span class="blog-category" id="featuredArticleCategory">Population Density &amp; Environment</span>
+              <span class="featured-date" id="featuredArticleDate">Loading latest article...</span>
+              <span class="featured-read-time" id="featuredArticleReadTime"></span>
+            </div>
+            <h3 class="featured-article-title" id="featuredArticleTitle">
+              Population Density &amp; Urban Green Cover: Ecological Balance in Growing Cities
+            </h3>
+            <p class="featured-article-author" id="featuredArticleAuthor">
+              By Emerald Green Environment Trust
+            </p>
+          </div>
+
+          <!-- Public Sources Bar (PDF & Google Sheets for Public Viewing) -->
+          <div class="featured-sources-box" aria-label="Public Article Sources">
+            <div class="sources-heading">
+              <span class="sources-label">Public Sources &amp; Open Data (View &amp; Download):</span>
+            </div>
+            <div class="sources-links" id="featuredSourcesList">
+              <a href="https://drive.google.com/drive/folders/1id547FTD7hEQrRtxNWsNoKK-8jEWHjnz?usp=drive_link"
+                target="_blank" rel="noopener noreferrer" class="source-chip">
+                <span>PDF Source</span>
+              </a>
+              <a href="https://drive.google.com/drive/folders/1id547FTD7hEQrRtxNWsNoKK-8jEWHjnz?usp=drive_link"
+                target="_blank" rel="noopener noreferrer" class="source-chip">
+                <span>Google Sheets Source</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Written Article Body right on the Blog Header -->
+          <div class="featured-article-body" id="featuredArticleBody">
+            <p>Loading the full Population Density article from Google Drive...</p>
+          </div>
+
+          <!-- Optional Live Sheet Table Preview when Sheet data is available -->
+          <div class="sheet-preview-box" id="sheetPreviewBox" hidden>
+            <div class="sheet-preview-header">
+              <h4 id="sheetPreviewTitle">Public Data Sheet Preview</h4>
+              <a id="sheetPreviewOpenLink" href="#" target="_blank" rel="noopener noreferrer" class="blog-read-btn">
+                Open Full Sheet ↗
+              </a>
+            </div>
+            <div class="sheet-table-scroll">
+              <table class="sheet-table" id="sheetPreviewTable"></table>
+            </div>
+          </div>
+        </article>
+
+        <!-- Additional Articles & Newly Uploaded Drive Articles Grid -->
+        <div class="more-articles-header" id="moreArticlesHeader">
+          <h3 class="more-articles-title">All Published Articles &amp; Drive Uploads</h3>
+          <span class="more-articles-count" id="articlesCountLabel">Syncing...</span>
+        </div>
+
+        <div class="blog-grid" id="blogGrid">
+          <!-- Populated dynamically by script.js from Python backend /api/articles -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Our Mission and Vision Section -->
+    <section id="mission-vision" class="section mv-section">
+      <div class="container">
+        <div class="section-header center">
+          <span class="eyebrow eyebrow-light">Purpose &amp; Direction</span>
+          <h2 class="section-title">Our Mission &amp; Vision</h2>
+          <p class="section-subtitle">
+            Guided by ecological stewardship, grassroots participation, and long-term conservation across urban and
+            rural landscapes.
+          </p>
+        </div>
+
+        <div class="mv-grid">
+          <!-- Mission Card -->
+          <article class="mv-card">
+            <div class="mv-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="44" height="44">
+                <path d="M24 4C14 12 10 22 10 30a14 14 0 0028 0c0-8-4-18-14-26zm0 34V20m0 8l6-6m-6 10l-6-6" fill="none"
+                  stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <span class="mv-tag">01 / Our Mission</span>
+            <h3 class="mv-title">Cultivating Action Through Grassroots Conservation</h3>
+            <p class="mv-text">
+              To actively conserve, restore, and expand native green cover, rehabilitate local water bodies, and
+              champion sustainable waste management through hands-on community participation, youth education, and
+              science-backed ecological restoration.
+            </p>
+            <ul class="mv-list">
+              <li>Native afforestation and urban biodiversity corridors</li>
+              <li>Zero-waste neighborhoods and plastic-free drives</li>
+              <li>Environmental awareness workshops for schools and citizens</li>
+            </ul>
+          </article>
+
+          <!-- Vision Card -->
+          <article class="mv-card">
+            <div class="mv-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="44" height="44">
+                <circle cx="24" cy="24" r="18" fill="none" stroke="currentColor" stroke-width="2.5" />
+                <path d="M6 24h36M24 6a26 26 0 010 36M24 6a26 26 0 000 36" fill="none" stroke="currentColor"
+                  stroke-width="2.5" stroke-linecap="round" />
+              </svg>
+            </div>
+            <span class="mv-tag">02 / Our Vision</span>
+            <h3 class="mv-title">A Thriving Planet Where Cities &amp; Forests Coexist</h3>
+            <p class="mv-text">
+              To envision a resilient, biodiverse future where every community acts as a custodian of nature—where clean
+              air, living soil, thriving urban forests, and rejuvenated waterways are preserved as a shared heritage for
+              all living beings.
+            </p>
+            <ul class="mv-list">
+              <li>Self-sustaining green ecosystems in every urban ward</li>
+              <li>Protected forest buffers and thriving wildlife habitats</li>
+              <li>Every citizen empowered as an environmental steward</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Our Work Section (Touch-Scrollable Carousel that Stops on Tap) -->
+    <section id="work" class="section work-section">
+      <div class="container">
+        <div class="work-header-row">
+          <div>
+            <span class="eyebrow">Field Initiatives</span>
+            <h2 class="section-title">Our Work in Action</h2>
+            <p class="section-subtitle">
+              Swipe or scroll through our ongoing conservation initiatives. <strong>Tap anywhere on the carousel to
+                pause auto-scrolling</strong>, or tap again to resume.
+            </p>
+          </div>
+
+          <div class="carousel-controls">
+            <span class="carousel-status" id="carouselStatus" role="status" aria-live="polite">
+              <span class="status-dot"></span>
+              <span id="carouselStatusText">Auto-scrolling (Tap card to stop)</span>
+            </span>
+            <div class="carousel-nav-btns">
+              <button type="button" class="carousel-btn" id="prevWorkBtn" aria-label="Previous work item">
+                <svg viewBox="0 0 24 24" width="20" height="20">
+                  <path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                </svg>
+              </button>
+              <button type="button" class="carousel-btn" id="nextWorkBtn" aria-label="Next work item">
+                <svg viewBox="0 0 24 24" width="20" height="20">
+                  <path d="M9 18l6-6-6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Touch-scrollable & Tap-to-Stop Carousel -->
+        <div class="work-carousel-viewport" id="workCarousel" tabindex="0"
+          aria-label="Our Work Carousel — swipe horizontally or tap to stop auto-scroll">
+          <div class="work-carousel-track" id="workCarouselTrack">
+
+            <!-- Sample Work Item 1 -->
+            <article class="work-card">
+              <div class="work-media">
+                <svg class="work-illustration" viewBox="0 0 400 240" aria-hidden="true">
+                  <rect width="400" height="240" fill="currentColor" fill-opacity="0.08" />
+                  <path d="M0 190 Q100 150 200 180 T400 170 L400 240 L0 240 Z" fill="currentColor"
+                    fill-opacity="0.22" />
+                  <circle cx="130" cy="115" r="42" fill="currentColor" />
+                  <rect x="125" y="145" width="10" height="45" fill="currentColor" />
+                  <circle cx="215" cy="95" r="54" fill="currentColor" />
+                  <rect x="209" y="135" width="12" height="55" fill="currentColor" />
+                  <circle cx="290" cy="125" r="36" fill="currentColor" />
+                  <rect x="286" y="150" width="8" height="40" fill="currentColor" />
+                </svg>
+                <span class="work-badge">Sample Project 01 • Reforestation</span>
+              </div>
+              <div class="work-body">
+                <span class="work-location">Aarey Colony &amp; Goregaon East</span>
+                <h3 class="work-title">Aarey Native Canopy Restoration</h3>
+                <p class="work-desc">
+                  Planting and nurturing indigenous tree species—including Banyan, Peepal, Jamun, and Baheda—using
+                  high-density Miyawaki forest techniques to rebuild wildlife corridors.
+                </p>
+                <div class="work-meta">
+                  <span>6,200+ Saplings Planted</span>
+                  <span>92% Survival Rate</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Sample Work Item 2 -->
+            <article class="work-card">
+              <div class="work-media">
+                <svg class="work-illustration" viewBox="0 0 400 240" aria-hidden="true">
+                  <rect width="400" height="240" fill="currentColor" fill-opacity="0.08" />
+                  <path d="M30 155 Q115 125 200 155 T370 155" fill="none" stroke="currentColor" stroke-width="8"
+                    stroke-linecap="round" />
+                  <path d="M50 185 Q135 155 220 185 T350 185" fill="none" stroke="currentColor" stroke-width="6"
+                    stroke-linecap="round" />
+                  <circle cx="200" cy="95" r="34" fill="none" stroke="currentColor" stroke-width="6" />
+                  <path d="M200 45 L200 145 M150 95 L250 95" stroke="currentColor" stroke-width="4" />
+                </svg>
+                <span class="work-badge">Sample Project 02 • Water Conservation</span>
+              </div>
+              <div class="work-body">
+                <span class="work-location">Mithi River &amp; Aarey Lakes</span>
+                <h3 class="work-title">Watershed &amp; Wetland Rejuvenation</h3>
+                <p class="work-desc">
+                  Desilting natural rainwater ponds, removing invasive aquatic weeds, and installing bio-filtration reed
+                  beds to recharge groundwater tables across suburban Mumbai.
+                </p>
+                <div class="work-meta">
+                  <span>8 Water Bodies Revived</span>
+                  <span>18 Tons Waste Cleared</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Sample Work Item 3 -->
+            <article class="work-card">
+              <div class="work-media">
+                <svg class="work-illustration" viewBox="0 0 400 240" aria-hidden="true">
+                  <rect width="400" height="240" fill="currentColor" fill-opacity="0.08" />
+                  <polygon points="200,55 265,165 135,165" fill="none" stroke="currentColor" stroke-width="7"
+                    stroke-linejoin="round" />
+                  <circle cx="200" cy="130" r="18" fill="currentColor" />
+                  <path d="M90 195 H310" stroke="currentColor" stroke-width="6" stroke-linecap="round" />
+                </svg>
+                <span class="work-badge">Sample Project 03 • Zero Waste</span>
+              </div>
+              <div class="work-body">
+                <span class="work-location">Royal Palms &amp; Local Wards</span>
+                <h3 class="work-title">Zero-Waste Green Trail Cleanups</h3>
+                <p class="work-desc">
+                  Weekly volunteer-led forest trail cleanups paired with decentralized composting units and
+                  plastic-recovery collection drives for residential societies.
+                </p>
+                <div class="work-meta">
+                  <span>32+ Cleanups Held</span>
+                  <span>100% Segregated Recovery</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Sample Work Item 4 -->
+            <article class="work-card">
+              <div class="work-media">
+                <svg class="work-illustration" viewBox="0 0 400 240" aria-hidden="true">
+                  <rect width="400" height="240" fill="currentColor" fill-opacity="0.08" />
+                  <path d="M120 170 C120 110 200 110 200 170 C200 110 280 110 280 170" fill="none" stroke="currentColor"
+                    stroke-width="7" stroke-linecap="round" />
+                  <path d="M200 170 V80" stroke="currentColor" stroke-width="6" stroke-linecap="round" />
+                  <circle cx="200" cy="70" r="14" fill="currentColor" />
+                </svg>
+                <span class="work-badge">Sample Project 04 • Eco-Education</span>
+              </div>
+              <div class="work-body">
+                <span class="work-location">Mumbai Schools &amp; Colleges</span>
+                <h3 class="work-title">Green Guardians Youth Fellowship</h3>
+                <p class="work-desc">
+                  Outdoor biodiversity walks, seed-ball workshops, and campus sustainability audits that turn students
+                  into hands-on conservation leaders in their neighborhoods.
+                </p>
+                <div class="work-meta">
+                  <span>45 Partner Schools</span>
+                  <span>3,200+ Students Trained</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Sample Work Item 5 -->
+            <article class="work-card">
+              <div class="work-media">
+                <svg class="work-illustration" viewBox="0 0 400 240" aria-hidden="true">
+                  <rect width="400" height="240" fill="currentColor" fill-opacity="0.08" />
+                  <circle cx="160" cy="120" r="45" fill="none" stroke="currentColor" stroke-width="6" />
+                  <circle cx="240" cy="120" r="45" fill="none" stroke="currentColor" stroke-width="6" />
+                  <path d="M200 88 V152" stroke="currentColor" stroke-width="6" stroke-linecap="round" />
+                </svg>
+                <span class="work-badge">Sample Project 05 • Soil Health</span>
+              </div>
+              <div class="work-body">
+                <span class="work-location">Urban Community Gardens</span>
+                <h3 class="work-title">Living Soil &amp; Leaf-Compost Pit Network</h3>
+                <p class="work-desc">
+                  Converting dry fallen leaves into nutrient-rich organic mulch instead of open burning, restoring
+                  microbial soil life and cutting urban smoke pollution.
+                </p>
+                <div class="work-meta">
+                  <span>50+ Composting Pits</span>
+                  <span>40 Tons Mulch Produced</span>
+                </div>
+              </div>
+            </article>
+
+          </div>
+        </div>
+
+        <div class="carousel-dots" id="carouselDots" aria-label="Carousel pagination"></div>
+      </div>
+    </section>
+
+    <!-- 5. Location & Contact Section -->
+    <section id="location" class="section location-section">
+      <div class="container">
+        <div class="location-grid">
+          <div class="location-details">
+            <span class="eyebrow">Visit &amp; Connect</span>
+            <h2 class="section-title">Location of the Trust</h2>
+            <p class="section-subtitle">
+              Join our weekend volunteer drives, partner with us for CSR afforestation, or visit our trust office at
+              Royal Palms, Aarey Milk Colony.
+            </p>
+
+            <div class="contact-cards">
+              <div class="contact-item">
+                <div class="contact-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22">
+                    <path d="M12 21s-7-6.75-7-12a7 7 0 0114 0c0 5.25-7 12-7 12z" fill="none" stroke="currentColor"
+                      stroke-width="2" />
+                    <circle cx="12" cy="9" r="2.5" fill="none" stroke="currentColor" stroke-width="2" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="contact-label">Registered Trust Address</h3>
+                  <p class="contact-value">
+                    Orchard Corporate Park, Royal Palms, Aarey Milk Colony,<br />
+                    Goregaon East, Mumbai, Maharashtra 400065
+                  </p>
+                  <a href="https://www.google.com/search?sca_esv=c2229c0bc96d5dc1&sxsrf=AKL5yDhIUfZo5SXFXa-YdO1PojZ7lX0Dog:1795006895242&q=entrust+legal+services+address&ludocid=3302990910261132931&sa=X&ved=2ahUKEwj7rPDiyZGYAxUTkuEIHVmUEB8Q6BN6BAg6EAI"
+                    target="_blank" rel="noopener noreferrer" class="contact-map-link">
+                    View Address on Google →
+                  </a>
+                </div>
+              </div>
+
+              <div class="contact-item">
+                <div class="contact-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22">
+                    <rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor"
+                      stroke-width="2" />
+                    <path d="M3 7l9 6 9-6" fill="none" stroke="currentColor" stroke-width="2" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="contact-label">Email Address</h3>
+                  <p class="contact-value">
+                    <a href="mailto:emeraldgreen.env.trust@gmail.com">emeraldgreen.env.trust@gmail.com</a>
+                  </p>
+                </div>
+              </div>
+
+              <div class="contact-item">
+                <div class="contact-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22">
+                    <path
+                      d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.12.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0122 16.92z"
+                      fill="none" stroke="currentColor" stroke-width="2" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="contact-label">Phone Number</h3>
+                  <p class="contact-value">
+                    <a href="tel:+917039571747">+91 7039571747</a>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="map-container">
+            <iframe
+              title="Emerald Green Environment Trust Location — Orchard Corporate Park, Royal Palms, Aarey Milk Colony, Goregaon East, Mumbai"
+              src="https://maps.google.com/maps?q=Orchard+Corporate+Park,+Royal+Palms,+Aarey+Milk+Colony,+Goregaon+East,+Mumbai,+Maharashtra+400065&t=&z=15&ie=UTF8&iwloc=&output=embed"
+              loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+            <div class="map-caption">
+              <span>Orchard Corporate Park, Royal Palms, Aarey Milk Colony, Goregaon East, Mumbai 400065</span>
+              <a href="https://www.google.com/maps/search/?api=1&query=Orchard+Corporate+Park,+Royal+Palms,+Aarey+Milk+Colony,+Goregaon+East,+Mumbai,+Maharashtra+400065"
+                target="_blank" rel="noopener noreferrer">
+                Open in Google Maps ↗
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 6. Footer Giving All Rights to Emerald Green Environment Trust -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <img src="logo.png" alt="Emerald Green Environment Trust Logo" class="footer-logo" />
+          <div>
+            <h3 class="footer-title">Emerald Green Environment Trust</h3>
+            <p class="footer-tagline">Protecting forests, restoring watersheds, and nurturing a greener tomorrow.</p>
+          </div>
+        </div>
+
+        <div class="footer-links">
+          <a href="#about">About Us</a>
+          <a href="#blog">Blog</a>
+          <a href="#mission-vision">Mission &amp; Vision</a>
+          <a href="#work">Our Work</a>
+          <a href="#location">Location</a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p class="copyright">
+          &copy; <span id="currentYear">2026</span> <strong>Emerald Green Environment Trust</strong>. All Rights
+          Reserved. All content, conservation publications, and trademarks belong exclusively to Emerald Green
+          Environment Trust.
+        </p>
+        <p class="footer-contact-mini">
+          <a href="mailto:emeraldgreen.env.trust@gmail.com">emeraldgreen.env.trust@gmail.com</a> &bull;
+          <a href="tel:+917039571747">Ph: 7039571747</a>
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Blog Article Reader Modal -->
+  <div class="article-modal" id="articleModal" role="dialog" aria-modal="true" aria-labelledby="modalArticleTitle"
+    hidden>
+    <div class="article-modal-backdrop" id="modalBackdrop"></div>
+    <div class="article-modal-content">
+      <button type="button" class="modal-close-btn" id="modalCloseBtn" aria-label="Close article">✕</button>
+      <span class="blog-category" id="modalArticleCategory"></span>
+      <h2 class="modal-title" id="modalArticleTitle"></h2>
+      <p class="modal-meta" id="modalArticleMeta"></p>
+      <div class="modal-sources" id="modalArticleSources"></div>
+      <div class="modal-body" id="modalArticleBody"></div>
+      <div class="modal-footer">
+          href="https://drive.google.com/drive/folders/1id547FTD7hEQrRtxNWsNoKK-8jEWHjnz?usp=drive_link" target="_blank"
+          rel="noopener noreferrer" class="btn btn-primary">
+          View Source Folder in Google Drive
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+
+</html>
