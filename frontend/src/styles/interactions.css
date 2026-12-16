@@ -1,0 +1,202 @@
+/* ==========================================================================
+   Global Interactions: Lenis Smooth Scroll, Leaf Cursor, Image & Text Reveals
+   ========================================================================== */
+
+/* Disable native smooth scrolling when Lenis is active to prevent competing scroll systems */
+html.lenis-smooth,
+html.lenis-smooth body {
+  height: auto;
+  scroll-behavior: auto;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+/* --------------------------------------------------------------------------
+   Custom Japanese Maple Leaf Cursor (Fine-Pointer Desktop Only)
+   Strictly suppresses native cursor across all elements while active and
+   restores native cursors only for text/form/iframe/slider controls.
+   -------------------------------------------------------------------------- */
+html.has-leaf-cursor,
+html.has-leaf-cursor * {
+  cursor: none !important;
+}
+
+html.has-leaf-cursor input[type='text'],
+html.has-leaf-cursor input[type='email'],
+html.has-leaf-cursor input[type='search'],
+html.has-leaf-cursor input[type='password'],
+html.has-leaf-cursor input[type='number'],
+html.has-leaf-cursor input[type='url'],
+html.has-leaf-cursor input[type='tel'],
+html.has-leaf-cursor textarea,
+html.has-leaf-cursor [contenteditable='true'] {
+  cursor: text !important;
+}
+
+html.has-leaf-cursor select,
+html.has-leaf-cursor iframe {
+  cursor: auto !important;
+}
+
+html.has-leaf-cursor input[type='range'] {
+  cursor: ew-resize !important;
+}
+
+.leaf-cursor-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2147483647;
+  overflow: hidden;
+}
+
+.leaf-cursor-pointer {
+  position: fixed;
+  /* Align main pointed central lobe tip (16px, 1.5px in 32x32 SVG) to exact pointer hotspot */
+  top: -1.5px;
+  left: -16px;
+  width: 32px;
+  height: 32px;
+  color: var(--color-forest);
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 16px 1.5px;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 2px 4px rgba(3, 10, 6, 0.45));
+  transition:
+    opacity 120ms ease,
+    color 160ms ease;
+}
+
+.leaf-cursor-pointer[data-visible='true'] {
+  opacity: 1;
+}
+
+/* Subtle hover states: buttons = colour shift, links = slight scale/tilt, cards = minimal cue */
+.leaf-cursor-pointer[data-hover='button'] {
+  color: var(--color-interactive);
+}
+
+.leaf-cursor-pointer[data-hover='card'] {
+  color: #16753A;
+}
+
+.leaf-cursor-svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+  transform-origin: 16px 1.5px;
+  transition: transform 160ms var(--ease-editorial);
+}
+
+.leaf-cursor-pointer[data-hover='link'] .leaf-cursor-svg {
+  transform: scale(1.08);
+}
+
+.leaf-cursor-pointer[data-hover='card'] .leaf-cursor-svg {
+  transform: scale(1.04);
+}
+
+.leaf-cursor-pointer[data-pressed='true'] .leaf-cursor-svg {
+  transform: scale(0.94);
+}
+
+/* --------------------------------------------------------------------------
+   Reusable Editorial Image Reveal (Clip-Path Mask + Subtle Scale Settle)
+   -------------------------------------------------------------------------- */
+.image-reveal {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-bg-deep);
+}
+
+.image-reveal-media {
+  width: 100%;
+  height: 100%;
+  clip-path: inset(12% 0 0 0 round var(--radius-lg));
+  opacity: 0.01;
+  transition:
+    clip-path var(--duration-reveal) var(--ease-mask) var(--reveal-delay, 0ms),
+    opacity 460ms ease var(--reveal-delay, 0ms);
+  will-change: clip-path, opacity;
+}
+
+.image-reveal--up .image-reveal-media {
+  clip-path: inset(100% 0 0 0 round var(--radius-lg));
+}
+
+.image-reveal--down .image-reveal-media {
+  clip-path: inset(0 0 100% 0 round var(--radius-lg));
+}
+
+.image-reveal--left .image-reveal-media {
+  clip-path: inset(0 100% 0 0 round var(--radius-lg));
+}
+
+.image-reveal--right .image-reveal-media {
+  clip-path: inset(0 0 0 100% round var(--radius-lg));
+}
+
+.image-reveal.is-revealed .image-reveal-media {
+  clip-path: inset(0 0 0 0 round var(--radius-lg));
+  opacity: 1;
+}
+
+.image-reveal-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: translate3d(0, var(--parallax-y, 0px), 0) scale(1.09);
+  transition: transform 960ms var(--ease-editorial) var(--reveal-delay, 0ms);
+  will-change: transform;
+}
+
+.image-reveal.is-revealed .image-reveal-img {
+  transform: translate3d(0, var(--parallax-y, 0px), 0) scale(1.03);
+}
+
+.image-reveal.has-parallax .image-reveal-img {
+  height: 112%;
+  margin-top: -6%;
+}
+
+/* --------------------------------------------------------------------------
+   Reusable Scroll-Triggered Text & Block Reveal
+   -------------------------------------------------------------------------- */
+.reveal-block {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity 580ms var(--ease-editorial) var(--reveal-delay, 0ms),
+    transform 680ms var(--ease-editorial) var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.reveal-block.is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* --------------------------------------------------------------------------
+   Reduced-Motion Accessibility
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .leaf-cursor-layer {
+    display: none;
+  }
+
+  .image-reveal-media,
+  .image-reveal-img,
+  .reveal-block,
+  .hero-stagger,
+  .hero-scroll-indicator {
+    transition: none !important;
+    animation: none !important;
+    clip-path: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

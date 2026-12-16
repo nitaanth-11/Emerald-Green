@@ -1,0 +1,660 @@
+/* ==========================================================================
+   Phase 3.4: Emerald Green Journal — Advanced Editorial Features
+   Glossary, Ecology Lens, Living Article Timeline, Beyond the Article,
+   and Visual Evidence & Source Trail.
+   ========================================================================== */
+
+.journal-masthead-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: var(--color-gold);
+}
+
+.journal-masthead-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50% 0 50% 50%;
+  background: var(--color-gold);
+}
+
+/* --------------------------------------------------------------------------
+   1. Interactive Ecological Glossary
+   -------------------------------------------------------------------------- */
+.glossary-term {
+  display: inline;
+  font: inherit;
+  color: var(--color-pistachio);
+  background: rgba(170, 187, 155, 0.08);
+  border: 0;
+  border-bottom: 1.5px dashed var(--color-gold);
+  border-radius: 2px;
+  padding: 0 0.14em;
+  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+
+.glossary-term:hover,
+.glossary-term.is-active {
+  color: var(--color-ivory);
+  border-bottom-color: var(--color-pistachio);
+  background: rgba(214, 182, 95, 0.16);
+}
+
+.glossary-term:focus-visible {
+  outline: 2px solid var(--color-pistachio);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@keyframes glossaryPop {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.glossary-popup {
+  position: fixed;
+  left: var(--popup-left, 24px);
+  top: var(--popup-top, 120px);
+  width: min(300px, calc(100vw - 24px));
+  z-index: 950;
+  padding: 0.95rem 1.1rem;
+  border-radius: var(--radius-md);
+  background: rgba(11, 26, 18, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-default);
+  box-shadow: 0 12px 30px rgba(3, 10, 6, 0.44);
+  transform-origin: top left;
+  animation: glossaryPop 170ms var(--ease-editorial) forwards;
+}
+
+.glossary-popup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.glossary-popup-kicker {
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--color-gold);
+}
+
+.glossary-popup-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--color-ivory-muted);
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 160ms ease, border-color 160ms ease;
+}
+
+.glossary-popup-close:hover {
+  color: var(--color-ivory);
+  border-color: var(--border-strong);
+}
+
+.glossary-popup-term {
+  font-family: var(--font-serif);
+  font-size: 1.48rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--color-ivory);
+  margin-bottom: 0.45rem;
+}
+
+.glossary-popup-def {
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--color-laurel);
+  margin-bottom: 0.55rem;
+}
+
+.glossary-popup-plain {
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--color-ivory-soft);
+  margin-bottom: 0.8rem;
+}
+
+.glossary-popup-why {
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border-subtle);
+  margin-bottom: 0.6rem;
+}
+
+.glossary-why-label {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--color-gold);
+  margin-bottom: 0.25rem;
+}
+
+.glossary-popup-why p {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--color-ivory-soft);
+}
+
+.glossary-popup-related {
+  font-size: 0.78rem;
+  color: var(--color-ivory-muted);
+}
+
+.glossary-popup-related strong {
+  color: var(--color-pistachio);
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   2. Ecology Lens — Contextual Insight Note
+   -------------------------------------------------------------------------- */
+.ecology-lens {
+  margin: 1.75rem 0 2rem;
+  padding: 1.1rem 1.35rem;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: rgba(17, 36, 25, 0.62);
+  border: 1px solid var(--border-subtle);
+  border-left: 2px solid var(--color-laurel);
+}
+
+.ecology-lens-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.45rem;
+}
+
+.ecology-lens-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50% 0 50% 50%;
+  background: var(--color-laurel);
+}
+
+.ecology-lens-kicker {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--color-laurel);
+}
+
+.ecology-lens-sep {
+  opacity: 0.4;
+}
+
+.ecology-lens-topic {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-gold);
+}
+
+.ecology-lens-text {
+  font-size: 0.92rem;
+  line-height: 1.62;
+  color: var(--color-ivory-soft);
+}
+
+/* --------------------------------------------------------------------------
+   3. Living Article Timeline
+   -------------------------------------------------------------------------- */
+.journal-timeline {
+  margin: 3.25rem 0 2.75rem;
+  padding-top: 2.25rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.journal-section-head {
+  margin-bottom: 1.75rem;
+}
+
+.journal-section-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 2.7vw, 2.4rem);
+  font-weight: 500;
+  line-height: 1.16;
+  color: var(--color-ivory);
+  margin: 0.75rem 0 0.45rem;
+}
+
+.journal-section-note {
+  font-size: 0.88rem;
+  color: var(--color-ivory-muted);
+}
+
+.timeline-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.timeline-track::before {
+  content: '';
+  position: absolute;
+  top: 2.35rem;
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  background: var(--border-default);
+  z-index: 0;
+}
+
+.timeline-node {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  border: 0;
+  padding: 0.35rem 0.4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.55rem;
+  color: var(--color-ivory-muted);
+  transition: color 200ms ease;
+}
+
+.timeline-node-num {
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--color-laurel);
+}
+
+.timeline-node-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-bg-primary);
+  border: 2px solid var(--color-laurel);
+  transition: background-color 200ms ease, border-color 200ms ease, transform 200ms ease;
+}
+
+.timeline-node-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.timeline-node.is-active {
+  color: var(--color-ivory);
+}
+
+.timeline-node.is-active .timeline-node-num {
+  color: var(--color-gold);
+}
+
+.timeline-node.is-active .timeline-node-dot {
+  background: var(--color-gold);
+  border-color: var(--color-gold);
+  transform: scale(1.25);
+}
+
+.timeline-stage-card {
+  display: grid;
+  grid-template-columns: 0.92fr 1.08fr;
+  gap: 1.65rem;
+  align-items: center;
+  padding: 1.35rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-card-solid);
+  border: 1px solid var(--border-subtle);
+}
+
+.timeline-stage-card.is-text-only {
+  grid-template-columns: 1fr;
+}
+
+.timeline-stage-media {
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+}
+
+.timeline-stage-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.timeline-stage-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--color-gold);
+  margin-bottom: 0.45rem;
+}
+
+.timeline-stage-title {
+  font-family: var(--font-serif);
+  font-size: 1.65rem;
+  font-weight: 600;
+  line-height: 1.18;
+  color: var(--color-ivory);
+  margin-bottom: 0.6rem;
+}
+
+.timeline-stage-desc {
+  font-size: 0.94rem;
+  line-height: 1.68;
+  color: var(--color-ivory-soft);
+  margin-bottom: 1.15rem;
+}
+
+.timeline-stage-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.timeline-stage-nav .btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   4. BEYOND THE ARTICLE — Signature 3-Stage Editorial Synthesis
+   -------------------------------------------------------------------------- */
+.beyond-section {
+  margin: 3.5rem 0 2.75rem;
+  padding: clamp(1.75rem, 3.5vw, 2.75rem);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-deep);
+  border: 1px solid var(--border-default);
+}
+
+.beyond-header {
+  margin-bottom: 2.25rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.beyond-kicker {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: var(--color-gold);
+  margin-bottom: 0.45rem;
+}
+
+.beyond-subtitle {
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 2.8vw, 2.45rem);
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--color-ivory);
+}
+
+.beyond-stages {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.75rem;
+}
+
+.beyond-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.beyond-stage-top {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.beyond-stage-num {
+  font-family: var(--font-serif);
+  font-size: 1.95rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-gold);
+}
+
+.beyond-stage-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border-gold), var(--border-subtle));
+}
+
+.beyond-stage-kind {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--color-laurel);
+}
+
+.beyond-stage-title {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-ivory);
+}
+
+.beyond-stage-text {
+  font-size: 0.92rem;
+  line-height: 1.66;
+  color: var(--color-ivory-soft);
+}
+
+/* --------------------------------------------------------------------------
+   5. Visual Evidence & Source Trail — Interactive Drawer / Bottom Sheet
+   -------------------------------------------------------------------------- */
+.evidence-inline-trigger {
+  border-color: var(--border-gold);
+  color: var(--color-gold);
+}
+
+.evidence-drawer-figure {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--color-bg-primary);
+}
+
+.evidence-drawer-img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+}
+
+.evidence-drawer-caption {
+  padding: 0.65rem 0.9rem;
+  font-size: 0.78rem;
+  color: var(--color-ivory-muted);
+}
+
+.evidence-trigger-chip {
+  font-family: inherit;
+  border: 1px solid var(--border-default);
+}
+
+.evidence-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background: rgba(7, 16, 11, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  justify-content: flex-end;
+  animation: modalFadeIn 200ms ease forwards;
+}
+
+@keyframes drawerSlideIn {
+  from {
+    transform: translateX(32px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.evidence-drawer {
+  width: min(500px, 100vw);
+  height: 100vh;
+  overflow-y: auto;
+  background: var(--color-bg-elevated);
+  border-left: 1px solid var(--border-default);
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  animation: drawerSlideIn 280ms var(--ease-editorial) forwards;
+}
+
+.evidence-drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.15rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.evidence-drawer-title {
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-ivory);
+  margin-top: 0.35rem;
+}
+
+.evidence-close-btn {
+  position: static;
+  flex-shrink: 0;
+}
+
+.evidence-drawer-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-primary);
+  border: 1px solid var(--border-subtle);
+}
+
+.evidence-drawer-desc {
+  font-size: 0.96rem;
+  line-height: 1.68;
+  color: var(--color-ivory-soft);
+}
+
+.evidence-drawer-actions {
+  margin-top: auto;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* --------------------------------------------------------------------------
+   Journal Responsive Adaptations
+   -------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .beyond-stages {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .timeline-stage-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .timeline-track {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+
+  .timeline-track::before {
+    display: none;
+  }
+
+  .timeline-node {
+    flex-direction: row;
+    text-align: left;
+    padding: 0.65rem 0.9rem;
+    border-radius: var(--radius-sm);
+    background: var(--surface-card-solid);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .timeline-node.is-active {
+    border-color: var(--border-gold);
+  }
+
+  /* Evidence drawer adapts cleanly to a mobile bottom sheet */
+  .evidence-backdrop {
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .evidence-drawer {
+    width: 100%;
+    height: auto;
+    max-height: 85dvh;
+    border-left: 0;
+    border-top: 1px solid var(--border-default);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .glossary-popup {
+    left: 50% !important;
+    right: auto;
+    top: auto !important;
+    bottom: 16px;
+    width: min(340px, calc(100vw - 24px));
+    transform: translateX(-50%);
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glossary-popup,
+  .evidence-drawer {
+    animation: none !important;
+  }
+}

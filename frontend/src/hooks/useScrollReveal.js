@@ -1,25 +1,31 @@
 import { useEffect, useState } from 'react';
 
-export function useInView(ref, threshold = 0.18) {
-  const [inView, setInView] = useState(false);
+export function useInView(ref, threshold = 0.12) {
+  const [inView, setInView] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  });
 
   useEffect(() => {
+    if (inView) return undefined;
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
       setInView(true);
       return undefined;
     }
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           setInView(true);
+          observer.unobserve(el);
         }
       },
-      { threshold }
+      { threshold, rootMargin: '0px 0px -36px 0px' }
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [ref, threshold]);
+  }, [ref, threshold, inView]);
 
   return inView;
 }
@@ -35,7 +41,6 @@ export function useScrollProgress(ref) {
       if (!el) return;
       const rect = el.getBoundingClientRect();
       const vh = window.innerHeight || 800;
-      // 0 when top enters bottom of viewport, 1 when top reaches 25% of viewport
       const raw = (vh - rect.top) / (vh * 0.78);
       const clamped = Math.max(0, Math.min(1, raw));
       setProgress(clamped);

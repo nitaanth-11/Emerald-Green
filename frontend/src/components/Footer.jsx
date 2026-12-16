@@ -1,14 +1,26 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { useSmoothScroll } from '../context/SmoothScrollContext';
 
 export function Footer() {
   const year = new Date().getFullYear();
+  const location = useLocation();
+  const { scrollTo } = useSmoothScroll();
 
   return (
     <footer className="site-footer">
       <div className="full-width-inner">
         <div className="footer-top">
-          <Link to="/" className="footer-brand" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+          <Link
+            to="/"
+            className="footer-brand"
+            onClick={(e) => {
+              if (location.pathname === '/') {
+                e.preventDefault();
+                scrollTo(0);
+              }
+            }}
+          >
             <img src="/logo.png" alt="Emerald Green Environment Trust Logo" className="footer-logo" />
             <div>
               <h3 className="footer-title">Emerald Green Environment Trust</h3>

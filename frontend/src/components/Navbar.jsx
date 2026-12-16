@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useSmoothScroll } from '../context/SmoothScrollContext';
 
 const NAV_ITEMS = [
   { label: 'About Us', hash: '#about', path: '/about' },
@@ -11,47 +12,69 @@ const NAV_ITEMS = [
 
 export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const { scrollTo, subscribeScroll } = useSmoothScroll();
+
+  const isHome = location.pathname === '/';
+
+  useEffect(() => {
+    setScrolled(window.scrollY > 36);
+    return subscribeScroll(({ scroll }) => {
+      setScrolled(scroll > 36);
+    });
+  }, [subscribeScroll]);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
 
   const handleNavClick = (item, e) => {
     setMenuOpen(false);
-    if (location.pathname === '/') {
-      e.preventDefault();
-      const el = document.querySelector(item.hash);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+    e.preventDefault();
+    if (isHome) {
+      scrollTo(item.hash, { offset: -84 });
     } else {
-      e.preventDefault();
       navigate(item.path);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
   const handleJoinClick = (e) => {
     setMenuOpen(false);
-    if (location.pathname === '/') {
-      e.preventDefault();
-      const el = document.querySelector('#work');
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    e.preventDefault();
+    if (isHome) {
+      scrollTo('#work', { offset: -84 });
     } else {
-      e.preventDefault();
       navigate('/work');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
   return (
-    <header className="navbar" id="top">
+    <header
+      className={`navbar ${isHome ? 'navbar--over-hero' : ''} ${scrolled ? 'is-scrolled' : ''}`}
+      id="top"
+    >
       <div className="nav-inner">
         <Link
           to="/"
           className="nav-brand"
           aria-label="Emerald Green Environment Trust Home"
-          onClick={() => {
+          onClick={(e) => {
             setMenuOpen(false);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (isHome) {
+              e.preventDefault();
+              scrollTo(0);
+            }
           }}
         >
           <img src="/logo.png" alt="Emerald Green Environment Trust Logo" className="nav-logo" />
@@ -63,7 +86,7 @@ export function Navbar() {
 
         <button
           type="button"
-          className="nav-toggle"
+          className={`nav-toggle ${menuOpen ? 'is-open' : ''}`}
           aria-label="Toggle navigation menu"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((prev) => !prev)}
@@ -75,12 +98,15 @@ export function Navbar() {
 
         <nav className={`nav-menu ${menuOpen ? 'is-open' : ''}`} aria-label="Primary Navigation">
           {NAV_ITEMS.map((item) => {
-            const isActive = location.pathname === item.path;
+            const isActive =
+              location.pathname === item.path ||
+              (item.path === '/blog' && location.pathname.startsWith('/blog/'));
             return (
               <a
                 key={item.path}
                 href={item.path}
                 className={`nav-link ${isActive ? 'is-active' : ''}`}
+                aria-current={isActive ? 'page' : undefined}
                 onClick={(e) => handleNavClick(item, e)}
               >
                 {item.label}

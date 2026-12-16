@@ -1,61 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useInView } from '../hooks/useScrollReveal';
+import { useGlossaryPopover } from '../hooks/useGlossaryPopover';
+import { useSmoothScroll } from '../context/SmoothScrollContext';
 import { SectionSubheading } from './SectionSubheading';
 import { UrbanComparisonSlider } from './UrbanComparisonSlider';
-
-const WORK_PROJECTS = [
-  {
-    id: 1,
-    code: '01',
-    tag: 'Land-Use & Encroachment',
-    location: 'Aarey Colony & Goregaon East',
-    title: 'Defending Mumbai’s Remaining Green Buffers',
-    desc: 'Documenting encroachment, opposing unplanned land-use conversions, and defending Aarey’s continuous tree canopy against unchecked high-rise and commercial sprawl.',
-    stat1: 'Green Buffer Tracking',
-    stat2: 'Policy & Zoning Petitions',
-  },
-  {
-    id: 2,
-    code: '02',
-    tag: 'Population Density Audits',
-    location: 'Suburban Mumbai Wards',
-    title: 'Population Density vs. Open-Space Audits',
-    desc: 'Publishing data-backed ward studies measuring rising residential density against shrinking per-capita green cover, permeable soil, and breathable civic corridors.',
-    stat1: 'Open Public Datasets',
-    stat2: 'Ward-Level Reports',
-  },
-  {
-    id: 3,
-    code: '03',
-    tag: 'Floodplain & Runoff Defense',
-    location: 'Mithi & Aarey Catchments',
-    title: 'Halting Floodplain Paving & Runoff Surge',
-    desc: 'Challenging concrete paving over natural water catchments and advocating for permeable urban drainage that prevents severe monsoon waterlogging.',
-    stat1: 'Catchment Mapping',
-    stat2: 'Permeable Surface Advocacy',
-  },
-  {
-    id: 4,
-    code: '04',
-    tag: 'Heat-Island Monitoring',
-    location: 'High-Density Transit Corridors',
-    title: 'Countering Urban Heat Islands',
-    desc: 'Measuring surface heat spikes in newly concretized neighborhoods and pushing for mandatory native shade belts and development-density caps.',
-    stat1: 'Microclimate Audits',
-    stat2: 'Civic Heat Advisories',
-  },
-  {
-    id: 5,
-    code: '05',
-    tag: 'Public Hearings & Petitions',
-    location: 'Mumbai Metropolitan Region',
-    title: 'Citizen Coalitions for Accountable Growth',
-    desc: 'Mobilizing residents, urban planners, and students to participate in public hearings, environmental impact reviews, and transparent urban development plans.',
-    stat1: 'Public Hearings',
-    stat2: 'Ward Observer Network',
-  },
-];
+import { HorizontalStory } from './HorizontalStory';
+import { GlossaryPopup, GlossaryRichText } from './JournalFeatures';
+import { getArticleGlossary } from '../data/journalKnowledge';
+import { WORK_PROJECTS } from '../data/projects';
 
 /* ==========================================================================
    1. ABOUT US SECTION (Urban Pressure Metrics + Green vs. Concrete Comparison)
@@ -64,12 +17,12 @@ export function AboutSection({ featuredArticle, isStandalone = false }) {
   const sectionRef = useRef(null);
   const inView = useInView(sectionRef, 0.12);
   const location = useLocation();
+  const { scrollTo } = useSmoothScroll();
 
   const scrollToSection = (id, e) => {
     if (location.pathname === '/') {
       e.preventDefault();
-      const target = document.querySelector(id);
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollTo(id, { offset: -84 });
     }
   };
 
@@ -202,6 +155,18 @@ export function BlogSection({
   const sectionRef = useRef(null);
   const inView = useInView(sectionRef, 0.12);
   const [copied, setCopied] = useState(false);
+  const {
+    activeGlossary,
+    closeGlossary,
+    handleOpenTerm,
+    handleScheduleHover,
+    handleCancelHover,
+    handlePopupMouseEnter,
+    handlePopupMouseLeave,
+  } = useGlossaryPopover();
+
+  const featuredGlossary = useMemo(() => getArticleGlossary(featuredArticle), [featuredArticle]);
+  const claimedGlossaryTerms = new Set();
 
   const otherArticles = articles.filter((a) => a.id !== featuredArticle?.id);
   const sheetWithPreview = sheets.find(
@@ -290,7 +255,17 @@ export function BlogSection({
               </div>
               <div className="featured-article-body">
                 {articleParagraphs.map((para, i) => (
-                  <p key={i}>{para}</p>
+                  <p key={i}>
+                    <GlossaryRichText
+                      text={para}
+                      glossary={featuredGlossary}
+                      claimedTerms={claimedGlossaryTerms}
+                      activeTermId={activeGlossary?.entry.id || null}
+                      onOpenTerm={handleOpenTerm}
+                      onScheduleHover={handleScheduleHover}
+                      onCancelHover={handleCancelHover}
+                    />
+                  </p>
                 ))}
               </div>
             </div>
@@ -428,6 +403,13 @@ export function BlogSection({
           </div>
         )}
       </div>
+
+      <GlossaryPopup
+        activeGlossary={activeGlossary}
+        onClose={closeGlossary}
+        onPopupMouseEnter={handlePopupMouseEnter}
+        onPopupMouseLeave={handlePopupMouseLeave}
+      />
     </section>
   );
 }
@@ -495,17 +477,9 @@ export function MissionVisionSection({ isStandalone = false }) {
 }
 
 /* ==========================================================================
-   4. OUR WORK SECTION (Carousel + Join Ward Watch / Report Concretization)
+   4. OUR WORK SECTION (Scroll-Driven Horizontal Storytelling + Ward Watch)
    ========================================================================== */
 export function WorkSection({ isStandalone = false }) {
-  const sectionRef = useRef(null);
-  const viewportRef = useRef(null);
-  const trackRef = useRef(null);
-  const inView = useInView(sectionRef, 0.12);
-
-  const [isStopped, setIsStopped] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
-
   // Ward Watch / Report Concretization Form State
   const [formState, setFormState] = useState({
     name: '',
@@ -515,45 +489,6 @@ export function WorkSection({ isStandalone = false }) {
     note: '',
   });
   const [submitStatus, setSubmitStatus] = useState({ state: 'idle', message: '' });
-
-  const getStepWidth = () => {
-    const track = trackRef.current;
-    if (!track || !track.children.length) return 380;
-    const first = track.children[0];
-    const gap = parseFloat(window.getComputedStyle(track).gap) || 28;
-    return first.offsetWidth + gap;
-  };
-
-  const scrollToCard = (idx) => {
-    const vp = viewportRef.current;
-    if (!vp) return;
-    const bounded = ((idx % WORK_PROJECTS.length) + WORK_PROJECTS.length) % WORK_PROJECTS.length;
-    vp.scrollTo({ left: bounded * getStepWidth(), behavior: 'smooth' });
-    setActiveIndex(bounded);
-  };
-
-  useEffect(() => {
-    if (isStopped) return undefined;
-    const timer = setInterval(() => {
-      const vp = viewportRef.current;
-      if (!vp) return;
-      const maxScroll = vp.scrollWidth - vp.clientWidth;
-      if (vp.scrollLeft >= maxScroll - 12) {
-        scrollToCard(0);
-      } else {
-        scrollToCard(activeIndex + 1);
-      }
-    }, 3200);
-    return () => clearInterval(timer);
-  }, [isStopped, activeIndex]);
-
-  const handleManualScroll = () => {
-    const vp = viewportRef.current;
-    if (!vp) return;
-    const idx = Math.round(vp.scrollLeft / getStepWidth());
-    const bounded = Math.max(0, Math.min(WORK_PROJECTS.length - 1, idx));
-    if (bounded !== activeIndex) setActiveIndex(bounded);
-  };
 
   const handleActionSubmit = async (e) => {
     e.preventDefault();
@@ -580,204 +515,130 @@ export function WorkSection({ isStandalone = false }) {
   };
 
   return (
-    <section id="work" ref={sectionRef} className="section section-work">
-      <div className="full-width-inner">
-        <SectionSubheading
-          eyebrow="Our Work & Interventions"
-          title="Countering Urban Sprawl on the Ground"
-          subtitle="Swipe or scroll horizontally on phone or desktop. Tap anywhere on the carousel to stop auto-scrolling."
-          pagePath="/work"
-          buttonLabel="Open Our Work Page"
-          isStandalone={isStandalone}
-          inView={inView}
-          animation={
-            <div className="carousel-controls">
-              <button
-                type="button"
-                className={`carousel-status ${isStopped ? 'is-paused' : ''}`}
-                onClick={() => setIsStopped((prev) => !prev)}
-              >
-                <span className="live-dot" />
-                <span>
-                  {isStopped ? 'Stopped (Tap to resume)' : 'Auto-scrolling (Tap card to stop)'}
-                </span>
-              </button>
-              <div className="carousel-nav-btns">
-                <button
-                  type="button"
-                  className="carousel-btn"
-                  aria-label="Previous project"
-                  onClick={() => {
-                    setIsStopped(true);
-                    scrollToCard(activeIndex - 1);
-                  }}
-                >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  className="carousel-btn"
-                  aria-label="Next project"
-                  onClick={() => {
-                    setIsStopped(true);
-                    scrollToCard(activeIndex + 1);
-                  }}
-                >
-                  ›
-                </button>
+    <div id="work" className="section-work-wrapper">
+      <HorizontalStory
+        eyebrow="Our Work & Interventions"
+        title="Countering Urban Sprawl on the Ground"
+        subtitle="Scroll vertically to move through our five on-ground ecological interventions, or swipe horizontally on touch devices."
+        headerAction={
+          !isStandalone ? (
+            <Link to="/work" className="btn btn-subheading">
+              <span>Open Our Work Page</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          ) : null
+        }
+        slides={WORK_PROJECTS}
+        className="hstory-work"
+      />
+
+      <section className="section section-work-action">
+        <div className="full-width-inner">
+          {/* Take Action / Report Unchecked Concretization Panel */}
+          <div className="ward-action-panel glass-panel" id="join-action" style={{ marginTop: 0 }}>
+            <div className="ward-action-info">
+              <span className="pill-slate">Take Civic Action</span>
+              <h3 className="ward-action-title">
+                Join the Ward Watch or Report Unchecked Concretization
+              </h3>
+              <p className="ward-action-desc">
+                Help document tree felling, open-space encroachment, floodplain paving, or join
+                upcoming public hearings in your Mumbai ward. Every field report strengthens our
+                open-data audits.
+              </p>
+              <ul className="mv-list">
+                <li>Sign up as a citizen ward observer in Goregaon, Aarey, or nearby wards</li>
+                <li>Receive notices for municipal public hearings &amp; zoning reviews</li>
+                <li>Submit ground notes or photo-documentation leads to our research team</li>
+              </ul>
+            </div>
+
+            <form className="ward-action-form" onSubmit={handleActionSubmit}>
+              <div className="form-row-two">
+                <label className="form-field">
+                  <span>Full Name *</span>
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    placeholder="Your name"
+                    value={formState.name}
+                    onChange={(e) => setFormState({ ...formState, name: e.target.value })}
+                  />
+                </label>
+                <label className="form-field">
+                  <span>Email Address *</span>
+                  <input
+                    type="email"
+                    required
+                    placeholder="you@example.com"
+                    value={formState.email}
+                    onChange={(e) => setFormState({ ...formState, email: e.target.value })}
+                  />
+                </label>
               </div>
-            </div>
-          }
-        />
 
-        <div
-          ref={viewportRef}
-          className="work-carousel-viewport"
-          onTouchStart={() => setIsStopped(true)}
-          onMouseDown={() => setIsStopped(true)}
-          onClick={() => setIsStopped(true)}
-          onScroll={handleManualScroll}
-        >
-          <div ref={trackRef} className="work-carousel-track">
-            {WORK_PROJECTS.map((proj) => (
-              <article key={proj.id} className="work-card glass-panel">
-                <div className="work-card-banner">
-                  <span className="work-code">{proj.code}</span>
-                  <span className="work-badge-clean">{proj.tag}</span>
-                </div>
-                <div className="work-body">
-                  <span className="work-location">{proj.location}</span>
-                  <h3 className="work-title">{proj.title}</h3>
-                  <p className="work-desc">{proj.desc}</p>
-                  <div className="work-meta">
-                    <span>{proj.stat1}</span>
-                    <span>{proj.stat2}</span>
-                  </div>
-                </div>
-              </article>
-            ))}
+              <div className="form-row-two">
+                <label className="form-field">
+                  <span>Ward / Neighborhood</span>
+                  <input
+                    type="text"
+                    placeholder="e.g. Goregaon East, P-South Ward"
+                    value={formState.ward}
+                    onChange={(e) => setFormState({ ...formState, ward: e.target.value })}
+                  />
+                </label>
+                <label className="form-field">
+                  <span>How You Want to Help</span>
+                  <select
+                    value={formState.role}
+                    onChange={(e) => setFormState({ ...formState, role: e.target.value })}
+                  >
+                    <option value="Ward Observer">Join as Ward Observer</option>
+                    <option value="Report Concretization / Tree Felling">
+                      Report Concretization / Tree Felling
+                    </option>
+                    <option value="Public Hearing & Policy Support">
+                      Public Hearing &amp; Policy Support
+                    </option>
+                    <option value="Data & Research Contributor">Data &amp; Research Contributor</option>
+                  </select>
+                </label>
+              </div>
+
+              <label className="form-field">
+                <span>Observation / Message</span>
+                <textarea
+                  rows={3}
+                  placeholder="Share location details, open-space concerns, or how you'd like to collaborate..."
+                  value={formState.note}
+                  onChange={(e) => setFormState({ ...formState, note: e.target.value })}
+                />
+              </label>
+
+              <div className="form-submit-row">
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-large"
+                  disabled={submitStatus.state === 'submitting'}
+                >
+                  {submitStatus.state === 'submitting' ? 'Submitting...' : 'Submit to Ward Watch →'}
+                </button>
+                {submitStatus.message && (
+                  <span
+                    className={`form-feedback ${
+                      submitStatus.state === 'error' ? 'is-error' : 'is-ok'
+                    }`}
+                  >
+                    {submitStatus.message}
+                  </span>
+                )}
+              </div>
+            </form>
           </div>
         </div>
-
-        <div className="carousel-dots" aria-label="Carousel pagination">
-          {WORK_PROJECTS.map((proj, idx) => (
-            <button
-              key={proj.id}
-              type="button"
-              className={`carousel-dot ${idx === activeIndex ? 'active' : ''}`}
-              aria-label={`View project ${idx + 1}`}
-              onClick={() => {
-                setIsStopped(true);
-                scrollToCard(idx);
-              }}
-            />
-          ))}
-        </div>
-
-        {/* Take Action / Report Unchecked Concretization Panel */}
-        <div className="ward-action-panel glass-panel" id="join-action">
-          <div className="ward-action-info">
-            <span className="pill-slate">Take Civic Action</span>
-            <h3 className="ward-action-title">
-              Join the Ward Watch or Report Unchecked Concretization
-            </h3>
-            <p className="ward-action-desc">
-              Help document tree felling, open-space encroachment, floodplain paving, or join
-              upcoming public hearings in your Mumbai ward. Every field report strengthens our
-              open-data audits.
-            </p>
-            <ul className="mv-list">
-              <li>Sign up as a citizen ward observer in Goregaon, Aarey, or nearby wards</li>
-              <li>Receive notices for municipal public hearings &amp; zoning reviews</li>
-              <li>Submit ground notes or photo-documentation leads to our research team</li>
-            </ul>
-          </div>
-
-          <form className="ward-action-form" onSubmit={handleActionSubmit}>
-            <div className="form-row-two">
-              <label className="form-field">
-                <span>Full Name *</span>
-                <input
-                  type="text"
-                  required
-                  minLength={2}
-                  placeholder="Your name"
-                  value={formState.name}
-                  onChange={(e) => setFormState({ ...formState, name: e.target.value })}
-                />
-              </label>
-              <label className="form-field">
-                <span>Email Address *</span>
-                <input
-                  type="email"
-                  required
-                  placeholder="you@example.com"
-                  value={formState.email}
-                  onChange={(e) => setFormState({ ...formState, email: e.target.value })}
-                />
-              </label>
-            </div>
-
-            <div className="form-row-two">
-              <label className="form-field">
-                <span>Ward / Neighborhood</span>
-                <input
-                  type="text"
-                  placeholder="e.g. Goregaon East, P-South Ward"
-                  value={formState.ward}
-                  onChange={(e) => setFormState({ ...formState, ward: e.target.value })}
-                />
-              </label>
-              <label className="form-field">
-                <span>How You Want to Help</span>
-                <select
-                  value={formState.role}
-                  onChange={(e) => setFormState({ ...formState, role: e.target.value })}
-                >
-                  <option value="Ward Observer">Join as Ward Observer</option>
-                  <option value="Report Concretization / Tree Felling">
-                    Report Concretization / Tree Felling
-                  </option>
-                  <option value="Public Hearing & Policy Support">
-                    Public Hearing &amp; Policy Support
-                  </option>
-                  <option value="Data & Research Contributor">Data &amp; Research Contributor</option>
-                </select>
-              </label>
-            </div>
-
-            <label className="form-field">
-              <span>Observation / Message</span>
-              <textarea
-                rows={3}
-                placeholder="Share location details, open-space concerns, or how you'd like to collaborate..."
-                value={formState.note}
-                onChange={(e) => setFormState({ ...formState, note: e.target.value })}
-              />
-            </label>
-
-            <div className="form-submit-row">
-              <button
-                type="submit"
-                className="btn btn-primary btn-large"
-                disabled={submitStatus.state === 'submitting'}
-              >
-                {submitStatus.state === 'submitting' ? 'Submitting...' : 'Submit to Ward Watch →'}
-              </button>
-              {submitStatus.message && (
-                <span
-                  className={`form-feedback ${
-                    submitStatus.state === 'error' ? 'is-error' : 'is-ok'
-                  }`}
-                >
-                  {submitStatus.message}
-                </span>
-              )}
-            </div>
-          </form>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
 
