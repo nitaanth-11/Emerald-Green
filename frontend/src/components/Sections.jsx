@@ -403,7 +403,7 @@ export function WorkSection({ isStandalone = false, workPhotosState }) {
       <HorizontalStory
         eyebrow="Our Work & Interventions"
         title="Countering Urban Sprawl on the Ground"
-        subtitle="Scroll vertically to move through our five on-ground ecological interventions, or swipe horizontally on touch devices."
+        subtitle="Slide horizontally or use the arrows to browse our five on-ground ecological interventions."
         headerAction={
           !isStandalone ? (
             <Link to="/work" className="btn btn-subheading">

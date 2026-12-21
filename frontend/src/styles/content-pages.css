@@ -236,10 +236,59 @@
 
 .hstory-outer.is-flow .hstory-viewport {
   overflow-x: auto;
+  overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  scroll-snap-type: x proximity;
   scrollbar-width: none;
   padding-inline: var(--container-pad);
+  cursor: grab;
+  user-select: none;
+}
+
+.hstory-outer.is-flow .hstory-viewport.is-dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+}
+
+.hstory-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.hstory-nav-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.hstory-nav-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border-default);
+  background: var(--surface-card-solid);
+  color: var(--color-ivory);
+  font-size: 1rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.hstory-nav-btn:hover:not(:disabled) {
+  background: var(--color-laurel);
+  border-color: var(--color-laurel);
+  color: var(--color-ink-dark);
+}
+
+.hstory-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .hstory-outer.is-flow .hstory-viewport::-webkit-scrollbar {

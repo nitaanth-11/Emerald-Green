@@ -163,7 +163,7 @@ export function AboutPage({ blogState }) {
       <HorizontalStory
         eyebrow="Our Approach in Four Chapters"
         title="How We Confront Unchecked Urbanization"
-        subtitle="Scroll vertically to move through our four pillars of ecological defense, open research, and civic accountability."
+        subtitle="Slide horizontally or use the arrows to explore our four pillars of ecological defense, open research, and civic accountability."
         slides={ABOUT_STORY_SLIDES}
       />
 

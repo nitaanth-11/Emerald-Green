@@ -1,16 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useSmoothScroll } from '../context/SmoothScrollContext';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
- * Lenis-synchronized scroll-linked horizontal storytelling section.
- *
- * Desktop (fine pointer + motion allowed):
- * - Pins cleanly with CSS `position: sticky` inside a dynamically measured scroll wrapper.
- * - Translates slides horizontally via GPU-accelerated `translate3d` inside the single
- *   Lenis scroll subscriber (no scroll hijacking, no competing RAF loops, no per-frame React state).
- *
- * Touch / narrow viewports / prefers-reduced-motion:
- * - Renders cleanly as a responsive horizontal touch-swipe layout without scroll pinning.
+ * Axis-Locked Horizontal Carousel Section:
+ * - Vertical scrolling ONLY scrolls the page vertically (never hijacks vertical scroll).
+ * - Horizontal sliding (trackpad horizontal swipe, horizontal touch swipe, mouse horizontal drag,
+ *   or Prev/Next buttons) ONLY scrolls this track horizontally and blocks vertical drift while sliding.
  */
 export function HorizontalStory({
   id,
@@ -21,102 +15,155 @@ export function HorizontalStory({
   slides = [],
   className = '',
 }) {
-  const outerRef = useRef(null);
-  const trackRef = useRef(null);
+  const viewportRef = useRef(null);
   const progressBarRef = useRef(null);
-  const counterRef = useRef(null);
-  const [isPinnedMode, setIsPinnedMode] = useState(false);
-  const { subscribeScroll } = useSmoothScroll();
+  const [activeSlide, setActiveSlide] = useState(1);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(slides.length > 1);
+  const [isDragging, setIsDragging] = useState(false);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
+  const dragStateRef = useRef({ active: false, startX: 0, startY: 0, startScrollLeft: 0, lockedAxis: null });
 
-    const coarseQuery = window.matchMedia('(pointer: coarse)');
-    const narrowQuery = window.matchMedia('(max-width: 960px)');
-    const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const syncProgress = useCallback(() => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const maxScroll = Math.max(0, vp.scrollWidth - vp.clientWidth);
+    const ratio = maxScroll > 0 ? Math.max(0, Math.min(1, vp.scrollLeft / maxScroll)) : 0;
 
-    const evaluate = () => {
-      setIsPinnedMode(!coarseQuery.matches && !narrowQuery.matches && !reducedQuery.matches);
-    };
-
-    evaluate();
-    coarseQuery.addEventListener?.('change', evaluate);
-    narrowQuery.addEventListener?.('change', evaluate);
-    reducedQuery.addEventListener?.('change', evaluate);
-
-    return () => {
-      coarseQuery.removeEventListener?.('change', evaluate);
-      narrowQuery.removeEventListener?.('change', evaluate);
-      reducedQuery.removeEventListener?.('change', evaluate);
-    };
-  }, []);
-
-  useEffect(() => {
-    const outer = outerRef.current;
-    const track = trackRef.current;
-    if (!outer || !track) return undefined;
-
-    if (!isPinnedMode) {
-      outer.style.height = '';
-      track.style.transform = '';
-      return undefined;
+    if (progressBarRef.current) {
+      progressBarRef.current.style.transform = `scaleX(${Math.max(0.08, ratio).toFixed(4)})`;
     }
+    if (slides.length > 0) {
+      const idx = Math.min(slides.length, Math.max(1, Math.round(ratio * (slides.length - 1)) + 1));
+      setActiveSlide(idx);
+    }
+    setCanPrev(vp.scrollLeft > 8);
+    setCanNext(maxScroll - vp.scrollLeft > 8);
+  }, [slides.length]);
 
-    let maxTranslate = 0;
+  useEffect(() => {
+    const vp = viewportRef.current;
+    if (!vp) return undefined;
 
-    const measure = () => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      maxTranslate = Math.max(0, track.scrollWidth - vw);
-      outer.style.height = `${Math.round(vh + maxTranslate * 1.05)}px`;
-    };
+    syncProgress();
 
-    const update = () => {
-      const rect = outer.getBoundingClientRect();
-      const scrollable = Math.max(1, outer.offsetHeight - window.innerHeight);
-      const raw = -rect.top / scrollable;
-      const progress = Math.max(0, Math.min(1, raw));
+    // Strict axis-locked wheel handler:
+    // - Only horizontal gesture (|deltaX| > |deltaY| or Shift+wheel) scrolls horizontally and blocks vertical scroll.
+    // - Pure vertical scroll (|deltaY| >= |deltaX|) passes untouched to vertical page scroll.
+    const onWheel = (e) => {
+      const absX = Math.abs(e.deltaX);
+      const absY = Math.abs(e.deltaY);
+      const isHorizontalIntent = absX > absY && absX > 1;
+      const isShiftHorizontal = e.shiftKey && absY > 0;
 
-      track.style.transform = `translate3d(${(-progress * maxTranslate).toFixed(2)}px, 0, 0)`;
-
-      if (progressBarRef.current) {
-        progressBarRef.current.style.transform = `scaleX(${Math.max(0.04, progress).toFixed(4)})`;
-      }
-
-      if (counterRef.current && slides.length > 0) {
-        const idx = Math.min(slides.length, Math.max(1, Math.round(progress * (slides.length - 1)) + 1));
-        const formatted = String(idx).padStart(2, '0');
-        if (counterRef.current.textContent !== formatted) {
-          counterRef.current.textContent = formatted;
+      if (isHorizontalIntent || isShiftHorizontal) {
+        const delta = isHorizontalIntent ? e.deltaX : e.deltaY;
+        const maxScroll = Math.max(0, vp.scrollWidth - vp.clientWidth);
+        if (maxScroll > 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          vp.scrollLeft = Math.max(0, Math.min(maxScroll, vp.scrollLeft + delta));
         }
       }
+      // Otherwise: vertical scroll only — do not preventDefault, do not scroll horizontally
     };
 
-    measure();
-    update();
+    // Strict touch axis lock: lock to horizontal only when sliding horizontally, else allow vertical scroll only
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchAxis = null;
 
-    const unsubscribe = subscribeScroll(update);
-    const onResize = () => {
-      measure();
-      update();
+    const onTouchStart = (e) => {
+      if (e.touches.length !== 1) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      touchAxis = null;
     };
-    window.addEventListener('resize', onResize, { passive: true });
+
+    const onTouchMove = (e) => {
+      if (e.touches.length !== 1) return;
+      const dx = Math.abs(e.touches[0].clientX - touchStartX);
+      const dy = Math.abs(e.touches[0].clientY - touchStartY);
+      if (!touchAxis && (dx > 6 || dy > 6)) {
+        touchAxis = dx > dy ? 'x' : 'y';
+      }
+      if (touchAxis === 'x') {
+        // Horizontal slide active: block accidental vertical page scroll
+        e.stopPropagation();
+      }
+    };
+
+    const onTouchEnd = () => {
+      touchAxis = null;
+    };
+
+    vp.addEventListener('wheel', onWheel, { passive: false });
+    vp.addEventListener('scroll', syncProgress, { passive: true });
+    vp.addEventListener('touchstart', onTouchStart, { passive: true });
+    vp.addEventListener('touchmove', onTouchMove, { passive: true });
+    vp.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('resize', syncProgress, { passive: true });
 
     return () => {
-      unsubscribe();
-      window.removeEventListener('resize', onResize);
-      outer.style.height = '';
-      track.style.transform = '';
+      vp.removeEventListener('wheel', onWheel);
+      vp.removeEventListener('scroll', syncProgress);
+      vp.removeEventListener('touchstart', onTouchStart);
+      vp.removeEventListener('touchmove', onTouchMove);
+      vp.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('resize', syncProgress);
     };
-  }, [isPinnedMode, slides.length, subscribeScroll]);
+  }, [syncProgress]);
+
+  const handlePointerDown = (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const vp = viewportRef.current;
+    if (!vp) return;
+    dragStateRef.current = {
+      active: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      startScrollLeft: vp.scrollLeft,
+      lockedAxis: null,
+    };
+    setIsDragging(true);
+  };
+
+  const handlePointerMove = (e) => {
+    const state = dragStateRef.current;
+    if (!state.active) return;
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const dx = e.clientX - state.startX;
+    const dy = e.clientY - state.startY;
+    if (!state.lockedAxis && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+      state.lockedAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    }
+    if (state.lockedAxis === 'x') {
+      vp.scrollLeft = state.startScrollLeft - dx;
+    }
+  };
+
+  const handlePointerUp = () => {
+    dragStateRef.current.active = false;
+    dragStateRef.current.lockedAxis = null;
+    setIsDragging(false);
+  };
+
+  const stepCarousel = (direction) => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const panel = vp.querySelector('.hstory-panel');
+    const step = panel ? panel.getBoundingClientRect().width + 32 : vp.clientWidth * 0.72;
+    vp.scrollBy({ left: direction * step, behavior: 'smooth' });
+  };
 
   const totalFormatted = String(slides.length).padStart(2, '0');
+  const currentFormatted = String(activeSlide).padStart(2, '0');
 
   return (
     <section
       id={id}
-      ref={outerRef}
-      className={`hstory-outer ${isPinnedMode ? 'is-pinned' : 'is-flow'} ${className}`}
+      className={`hstory-outer is-flow ${className}`}
       aria-label={title || 'Ecological Narrative'}
     >
       <div className="hstory-sticky">
@@ -130,25 +177,50 @@ export function HorizontalStory({
             {subtitle && <p className="hstory-subtitle">{subtitle}</p>}
           </div>
 
-          <div className="hstory-progress-meta" aria-hidden="true">
-            <div className="hstory-counter">
-              <span ref={counterRef} className="hstory-counter-current">
-                01
-              </span>
-              <span className="hstory-counter-sep">/</span>
-              <span className="hstory-counter-total">{totalFormatted}</span>
+          <div className="hstory-progress-meta">
+            <div className="hstory-controls-row">
+              <div className="hstory-counter" aria-hidden="true">
+                <span className="hstory-counter-current">{currentFormatted}</span>
+                <span className="hstory-counter-sep">/</span>
+                <span className="hstory-counter-total">{totalFormatted}</span>
+              </div>
+              <div className="hstory-nav-btns" aria-label="Carousel Navigation">
+                <button
+                  type="button"
+                  className="hstory-nav-btn"
+                  disabled={!canPrev}
+                  onClick={() => stepCarousel(-1)}
+                  aria-label="Previous slide"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  className="hstory-nav-btn"
+                  disabled={!canNext}
+                  onClick={() => stepCarousel(1)}
+                  aria-label="Next slide"
+                >
+                  →
+                </button>
+              </div>
             </div>
-            <div className="hstory-rail">
+            <div className="hstory-rail" aria-hidden="true">
               <div ref={progressBarRef} className="hstory-rail-fill" />
             </div>
-            <span className="hstory-hint">
-              {isPinnedMode ? 'Scroll to explore sequence →' : 'Swipe horizontally →'}
-            </span>
+            <span className="hstory-hint">Slide horizontally or use arrows →</span>
           </div>
         </div>
 
-        <div className="hstory-viewport">
-          <div ref={trackRef} className="hstory-track">
+        <div
+          ref={viewportRef}
+          className={`hstory-viewport ${isDragging ? 'is-dragging' : ''}`}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerLeave={handlePointerUp}
+        >
+          <div className="hstory-track">
             {slides.map((slide, idx) => (
               <article key={slide.id || idx} className="hstory-panel">
                 <div className="hstory-panel-media">
@@ -158,6 +230,7 @@ export function HorizontalStory({
                     className="hstory-panel-img"
                     loading="lazy"
                     decoding="async"
+                    draggable={false}
                   />
                   <span className="hstory-panel-index">
                     {slide.code || String(idx + 1).padStart(2, '0')}
