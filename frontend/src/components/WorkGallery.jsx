@@ -1,21 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { RevealBlock } from './RevealBlock';
 import { useSmoothScroll } from '../context/SmoothScrollContext';
 
 /**
  * Live Google Drive Field Photography Gallery for Our Work.
- * Displays pictures synced from Drive folder `1vmRBLbWyk2941ZWBw_ugCTGxj72CoftI`
- * with an interactive zero-redirect In-UI Lightbox.
+ * Showcases all pictures synced from Drive folder `1vmRBLbWyk2941ZWBw_ugCTGxj72CoftI`
+ * immediately without scroll-reveal hiding, with an interactive zero-redirect In-UI Lightbox.
  */
 export function WorkGallery({ workPhotosState, compact = false }) {
-  const { photos = [], loading, syncing, refreshPhotos } = workPhotosState || {};
+  const { data, photos = [], loading, syncing, refreshPhotos } = workPhotosState || {};
   const [activeIndex, setActiveIndex] = useState(-1);
   const [zoomed, setZoomed] = useState(false);
+  const [showAll, setShowAll] = useState(!compact);
   const closeRef = useRef(null);
   const { getLenis } = useSmoothScroll();
 
-  const visiblePhotos = compact ? photos.slice(0, 6) : photos;
+  const visiblePhotos = showAll ? photos : photos.slice(0, 6);
   const activePhoto = activeIndex >= 0 && activeIndex < photos.length ? photos[activeIndex] : null;
+  const driveFolderUrl =
+    data?.folder_url ||
+    'https://drive.google.com/drive/folders/1vmRBLbWyk2941ZWBw_ugCTGxj72CoftI?usp=drive_link';
 
   useEffect(() => {
     if (!activePhoto) return undefined;
@@ -57,29 +60,27 @@ export function WorkGallery({ workPhotosState, compact = false }) {
   };
 
   return (
-    <section className="work-gallery-section" aria-label="On-Ground Field Photography Gallery">
+    <section
+      id="field-gallery"
+      className="work-gallery-section"
+      aria-label="On-Ground Field Photography Gallery from Google Drive"
+    >
       <div className="full-width-inner">
         <div className="work-gallery-header">
           <div>
-            <RevealBlock>
-              <span className="eyebrow">Field Photography • Synced with Google Drive</span>
-            </RevealBlock>
-            <RevealBlock delay={60}>
-              <h2 className="section-title work-gallery-title">
-                From the Ground: Our Work in Pictures
-              </h2>
-            </RevealBlock>
-            <RevealBlock delay={110}>
-              <p className="section-subtitle">
-                Live field documentation and environmental action photographs synced directly from
-                our Google Drive archive — click any photograph to inspect full-screen on this page.
-              </p>
-            </RevealBlock>
+            <span className="eyebrow">Live Field Photography • Synced From Our Google Drive</span>
+            <h2 className="section-title work-gallery-title">
+              Our Work on the Ground — Drive Photo Showcase
+            </h2>
+            <p className="section-subtitle">
+              Real field documentation photographs pulled directly from our Google Drive archive.
+              Click any photo to inspect full-screen right on this page.
+            </p>
           </div>
 
-          <RevealBlock delay={120} className="work-gallery-actions">
+          <div className="work-gallery-actions">
             <span className="work-gallery-count">
-              <strong>{photos.length}</strong> {photos.length === 1 ? 'Photograph' : 'Photographs'}
+              <strong>{photos.length}</strong> {photos.length === 1 ? 'Photo' : 'Photos'} on Drive
             </span>
             <button
               type="button"
@@ -88,9 +89,17 @@ export function WorkGallery({ workPhotosState, compact = false }) {
               disabled={syncing}
             >
               <span className={`live-dot ${syncing ? 'is-pulsing' : ''}`} />
-              <span>{syncing ? 'Syncing Photos...' : 'Refresh Gallery'}</span>
+              <span>{syncing ? 'Syncing Drive...' : 'Sync Drive Photos'}</span>
             </button>
-          </RevealBlock>
+            <a
+              href={driveFolderUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-cite"
+            >
+              Drive Archive ↗
+            </a>
+          </div>
         </div>
 
         {loading && photos.length === 0 ? (
@@ -102,15 +111,16 @@ export function WorkGallery({ workPhotosState, compact = false }) {
         ) : visiblePhotos.length === 0 ? (
           <div className="work-gallery-empty glass-panel">
             <p>
-              No field photographs found yet. Upload images to the connected Google Drive folder
-              and they will appear here automatically.
+              No field photographs found yet. Upload images to the connected Google Drive folder and
+              they will appear here automatically.
             </p>
           </div>
         ) : (
-          <div className="work-gallery-grid">
-            {visiblePhotos.map((photo, idx) => (
-              <RevealBlock key={photo.id} delay={(idx % 6) * 50}>
+          <>
+            <div className="work-gallery-grid">
+              {visiblePhotos.map((photo, idx) => (
                 <button
+                  key={photo.id}
                   type="button"
                   className="work-photo-card"
                   onClick={() => openLightbox(photo.id)}
@@ -121,11 +131,12 @@ export function WorkGallery({ workPhotosState, compact = false }) {
                       src={photo.url}
                       alt={photo.caption || photo.title}
                       className="work-photo-img"
-                      loading={idx < 3 ? 'eager' : 'lazy'}
+                      loading={idx < 6 ? 'eager' : 'lazy'}
                       decoding="async"
                     />
                     <div className="work-photo-scrim" aria-hidden="true" />
                     <span className="work-photo-index">{String(idx + 1).padStart(2, '0')}</span>
+                    <span className="work-photo-drive-pill">Google Drive</span>
                     <span className="work-photo-zoom-hint" aria-hidden="true">
                       Inspect ⤢
                     </span>
@@ -135,9 +146,21 @@ export function WorkGallery({ workPhotosState, compact = false }) {
                     <h3 className="work-photo-title">{photo.title}</h3>
                   </div>
                 </button>
-              </RevealBlock>
-            ))}
-          </div>
+              ))}
+            </div>
+
+            {compact && photos.length > visiblePhotos.length && (
+              <div className="work-gallery-expand-row">
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => setShowAll(true)}
+                >
+                  <span>Show All {photos.length} Drive Photos Here</span>
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -227,11 +250,16 @@ export function WorkGallery({ workPhotosState, compact = false }) {
 
             <div className="work-lightbox-footer">
               <p className="work-lightbox-caption">
-                {activePhoto.caption} <span className="work-lightbox-file">({activePhoto.name})</span>
+                {activePhoto.caption}{' '}
+                <span className="work-lightbox-file">({activePhoto.name})</span>
               </p>
 
               {photos.length > 1 && (
-                <div className="work-lightbox-thumbs" role="tablist" aria-label="Gallery thumbnails">
+                <div
+                  className="work-lightbox-thumbs"
+                  role="tablist"
+                  aria-label="Gallery thumbnails"
+                >
                   {photos.map((p, idx) => (
                     <button
                       key={p.id}

@@ -144,8 +144,8 @@ export function LocationPage() {
                   <div className="loc-card-body">
                     <h2 className="contact-label">Phone Number</h2>
                     <p className="loc-card-value">
-                      <a href="tel:+917039571747" className="loc-direct-link">
-                        +91 7039571747
+                      <a href="tel:+917977015044" className="loc-direct-link">
+                        +91 7977015044
                       </a>
                     </p>
                     <span className="loc-card-hint">Direct office telephone line</span>

@@ -1,16 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ImageReveal } from '../components/ImageReveal';
 import { RevealBlock } from '../components/RevealBlock';
-import { GlossaryPopup } from '../components/JournalFeatures';
-import { DriveBlogRenderer, PublicationSourceBar } from '../components/DriveBlogRenderer';
-import { getArticleGlossary } from '../data/journalKnowledge';
-import { useGlossaryPopover } from '../hooks/useGlossaryPopover';
-import { calculateReadingTime, formatDisplayDate } from '../utils/articleUtils';
+import { PublicationSourceBar } from '../components/DriveBlogRenderer';
+import { ArticleCommentsPanel, ArticleLikeCommentBar } from '../components/ArticleEngagement';
+import { formatDisplayDate } from '../utils/articleUtils';
 
 const EDITORIAL_COVERS = [
-  '/images/editorial-shade-corridor.jpg',
   '/images/editorial-urban-ecology.jpg',
+  '/images/editorial-shade-corridor.jpg',
   '/images/editorial-watershed.jpg',
   '/images/editorial-biodiversity.jpg',
   '/images/editorial-floodplain.jpg',
@@ -21,58 +18,72 @@ function getArticleCover(article, index = 0) {
   return EDITORIAL_COVERS[index % EDITORIAL_COVERS.length];
 }
 
-export function BlogPage({ blogState, onOpenSource }) {
-  const { featuredArticle, articles, pdfs, sheets, syncing, refreshArticles } = blogState;
-  const [copied, setCopied] = useState(false);
-  const {
-    activeGlossary,
-    closeGlossary,
-    handleOpenTerm,
-    handleScheduleHover,
-    handleCancelHover,
-    handlePopupMouseEnter,
-    handlePopupMouseLeave,
-  } = useGlossaryPopover();
-
-  const featuredGlossary = useMemo(() => getArticleGlossary(featuredArticle), [featuredArticle]);
-  const claimedGlossaryTerms = new Set();
-
-  const otherArticles = articles.filter((a) => a.id !== featuredArticle?.id);
-  const sheetWithPreview = sheets.find(
-    (s) => Array.isArray(s.preview_rows) && s.preview_rows.length > 0
+function isPaperArticle(article) {
+  return (
+    article?.content_kind === 'pdf_scan' ||
+    article?.content_kind === 'pdf_article' ||
+    article?.mime_type === 'application/pdf'
   );
-  const featuredReading = calculateReadingTime(featuredArticle);
-  const featuredDate = formatDisplayDate(featuredArticle?.published_date);
+}
 
-  const keyFinding =
-    featuredArticle?.summary ||
-    (Array.isArray(featuredArticle?.paragraphs) ? featuredArticle.paragraphs[0] : '') ||
-    '';
+function buildShortIntro(article) {
+  const raw =
+    article?.summary ||
+    (Array.isArray(article?.paragraphs) ? article.paragraphs[0] : '') ||
+    'Read the full report and inspect its authorised source directly on this page.';
+  const clean = String(raw).replace(/\s+/g, ' ').trim();
+  if (clean.length <= 210) return clean;
+  return `${clean.slice(0, 208).replace(/\s+\S*$/, '')}…`;
+}
 
-  const handleCopyCitation = () => {
-    if (!featuredArticle) return;
-    const citation = `${featuredArticle.author || 'Emerald Green Environment Trust'} (${
-      featuredArticle.published_date || new Date().getFullYear()
-    }). "${featuredArticle.title}". Source: ${
-      featuredArticle.publication_source?.file_name || featuredArticle.file_name || 'Drive Archive'
-    }.`;
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(citation).then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2500);
+export function BlogPage({ blogState, engagement, onOpenSource }) {
+  const { articles, sheets, syncing, refreshArticles } = blogState;
+  const [activeTab, setActiveTab] = useState('all'); // 'all' | 'blogs' | 'papers' | 'datasets'
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [expandedCommentsId, setExpandedCommentsId] = useState(null);
+
+  const researchBlogs = useMemo(() => articles.filter((a) => !isPaperArticle(a)), [articles]);
+  const paperArticles = useMemo(() => articles.filter((a) => isPaperArticle(a)), [articles]);
+
+  const categories = useMemo(() => {
+    const set = new Set(['All']);
+    articles.forEach((a) => {
+      if (a.category) set.add(a.category);
+    });
+    return Array.from(set);
+  }, [articles]);
+
+  const filteredArticles = useMemo(() => {
+    let base = articles;
+    if (activeTab === 'blogs') base = researchBlogs;
+    else if (activeTab === 'papers') base = paperArticles;
+
+    if (selectedCategory !== 'All') {
+      base = base.filter((a) => a.category === selectedCategory);
+    }
+
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      base = base.filter((a) => {
+        const hay = `${a.title} ${a.summary} ${a.category} ${a.author} ${a.file_name || ''}`.toLowerCase();
+        return hay.includes(q);
       });
     }
-  };
+    return base;
+  }, [articles, researchBlogs, paperArticles, activeTab, selectedCategory, searchQuery]);
 
   return (
-    <main className="page-main content-page content-page--blog">
+    <main className="page-main content-page content-page--blog content-page--blog-light">
       {/* Subpage Top Navigation Bar */}
       <div className="subpage-bar">
         <div className="full-width-inner subpage-bar-inner">
           <Link to="/" className="btn btn-outline btn-back">
             ← Back to Home
           </Link>
-          <span className="subpage-crumb">Emerald Green Environment Trust / Blog &amp; Publications</span>
+          <span className="subpage-crumb">
+            Emerald Green Environment Trust / Indexed Blog &amp; Authorised Paper Articles
+          </span>
         </div>
       </div>
 
@@ -83,19 +94,19 @@ export function BlogPage({ blogState, onOpenSource }) {
             <RevealBlock>
               <span className="journal-masthead-tag">
                 <span className="journal-masthead-dot" aria-hidden="true" />
-                <span>Emerald Green Journal • Live Drive Blog Renderer</span>
+                <span>Emerald Green Journal • Ordered Latest First From Drive</span>
               </span>
             </RevealBlock>
             <RevealBlock delay={70}>
               <h1 className="page-hero-title">
-                Emerald Green <em>Journal &amp; Field Research</em>
+                Research Blogs &amp; <em>Authorised Paper Articles</em>
               </h1>
             </RevealBlock>
             <RevealBlock delay={140}>
               <p className="page-hero-lead">
-                Any document, PDF, press clipping, slide deck, or dataset pushed to our Google
-                Drive renders automatically into a structured blog publication — with every PDF and
-                publication source opening directly on this page.
+                Browse the indexed catalog below — newest Drive publications appear first with a
+                visual introduction. Like, comment, inspect authorised sources on-page, or open any
+                full article.
               </p>
             </RevealBlock>
           </div>
@@ -108,240 +119,208 @@ export function BlogPage({ blogState, onOpenSource }) {
               disabled={syncing}
             >
               <span className={`live-dot ${syncing ? 'is-pulsing' : ''}`} />
-              <span>{syncing ? 'Syncing Live...' : 'Live Sync Now'}</span>
+              <span>{syncing ? 'Syncing Drive...' : 'Live Sync Now'}</span>
             </button>
           </RevealBlock>
         </div>
       </section>
 
-      {/* Featured Editorial Article Band */}
-      {featuredArticle && (
-        <section className="content-band content-band--primary">
-          <div className="full-width-inner">
-            <article className="blog-featured-editorial">
-              <div className="blog-featured-hero">
-                <Link
-                  to={`/blog/${encodeURIComponent(featuredArticle.id)}`}
-                  className="blog-featured-cover-wrap"
-                  aria-label={`Read full article: ${featuredArticle.title}`}
-                >
-                  <ImageReveal
-                    src={getArticleCover(featuredArticle, 0)}
-                    alt={featuredArticle.title}
-                    direction="up"
-                    aspectRatio="16 / 11"
-                    className="blog-featured-cover"
-                    loading="eager"
-                  />
-                </Link>
-
-                <RevealBlock delay={80} className="blog-featured-intro">
-                  <div className="featured-top-meta">
-                    <span className="pill-tag">{featuredArticle.category}</span>
-                    <span className="pill-slate">Featured Briefing</span>
-                  </div>
-
-                  <h2 className="blog-featured-headline">
-                    <Link to={`/blog/${encodeURIComponent(featuredArticle.id)}`}>
-                      {featuredArticle.title}
-                    </Link>
-                  </h2>
-
-                  <div className="blog-featured-byline">
-                    {featuredArticle.author && (
-                      <span className="blog-byline-author">By {featuredArticle.author}</span>
-                    )}
-                    {featuredArticle.author && featuredDate && <span aria-hidden="true">•</span>}
-                    {featuredDate && <span>{featuredDate}</span>}
-                    {featuredReading && (
-                      <>
-                        <span aria-hidden="true">•</span>
-                        <span>{featuredReading.label}</span>
-                      </>
-                    )}
-                  </div>
-
-                  {keyFinding && (
-                    <div className="observatory-step key-finding-box" style={{ marginBottom: '1.25rem' }}>
-                      <div className="step-label-row">
-                        <span className="step-num">01</span>
-                        <span className="step-title">Key Finding</span>
-                      </div>
-                      <p className="key-finding-text">{keyFinding}</p>
-                    </div>
-                  )}
-
-                  <div className="about-actions" style={{ marginBottom: 0 }}>
-                    <Link
-                      to={`/blog/${encodeURIComponent(featuredArticle.id)}`}
-                      className="btn btn-primary btn-large"
-                    >
-                      <span>Open Full Reading View</span>
-                      <span aria-hidden="true">→</span>
-                    </Link>
-                    {featuredArticle.publication_source && (
-                      <button
-                        type="button"
-                        className="btn btn-outline btn-large"
-                        onClick={() => onOpenSource?.(featuredArticle.publication_source)}
-                      >
-                        <span>Inspect Publication Source</span>
-                      </button>
-                    )}
-                  </div>
-                </RevealBlock>
+      {/* 01. LIGHT-SURFACE ARTICLE INDEX & INTRO CARDS BAND */}
+      <section className="light-articles-band" aria-label="Indexed Articles Directory">
+        <div className="full-width-inner">
+          {/* Quick Numbered Article Index Strip */}
+          {articles.length > 0 && (
+            <div className="light-index-box" aria-label="Article Index">
+              <div className="light-index-head">
+                <div>
+                  <span className="light-kicker">Published Index • Latest First</span>
+                  <h2 className="light-index-title">Quick Article Index ({articles.length})</h2>
+                </div>
+                <span className="light-index-hint">
+                  Click any indexed title to open the full article
+                </span>
               </div>
 
-              {/* Full Research Article Body via Universal DriveBlogRenderer + Zero-Redirect Open Evidence */}
-              <RevealBlock delay={100} className="blog-featured-reading">
-                <div className="observatory-step">
-                  <div className="step-label-row">
-                    <span className="step-num">02</span>
-                    <span className="step-title">Full Research Article</span>
-                  </div>
-                  <div className="featured-article-body editorial-prose">
-                    <DriveBlogRenderer
-                      article={featuredArticle}
-                      glossary={featuredGlossary}
-                      claimedTerms={claimedGlossaryTerms}
-                      activeTermId={activeGlossary?.entry.id || null}
-                      onOpenTerm={handleOpenTerm}
-                      onScheduleHover={handleScheduleHover}
-                      onCancelHover={handleCancelHover}
-                      onOpenSource={onOpenSource}
-                    />
-                  </div>
-                </div>
-
-                <div
-                  className="observatory-step open-evidence-box"
-                  aria-label="Source of Publication and Open Evidence"
-                  style={{ marginBottom: 0 }}
-                >
-                  <div className="evidence-head">
-                    <div className="step-label-row">
-                      <span className="step-num">03</span>
-                      <span className="step-title">
-                        Source of Publication — Opens Directly on Page
-                      </span>
-                    </div>
-                    <button type="button" className="btn btn-cite" onClick={handleCopyCitation}>
-                      {copied ? 'Citation Copied ✓' : 'Copy Public Citation'}
-                    </button>
-                  </div>
-
-                  <PublicationSourceBar article={featuredArticle} onOpenSource={onOpenSource} />
-
-                  <div className="sources-chip-row" style={{ marginTop: '0.85rem' }}>
-                    {pdfs.map((pdf) => (
-                      <button
-                        key={pdf.id}
-                        type="button"
-                        className="source-chip inui-source-chip"
-                        onClick={() => onOpenSource?.(pdf)}
-                      >
-                        <span>
-                          Open PDF on Page • {pdf.name}
-                          {pdf.page_count ? ` (${pdf.page_count} pp)` : ''}
+              <ol className="light-index-list">
+                {articles.map((art, idx) => {
+                  const num = art.article_index || idx + 1;
+                  const likesCount = Number(engagement?.likes?.[art.id] || 0);
+                  const commentsCount = Number(engagement?.commentsCount?.[art.id] || 0);
+                  const paper = isPaperArticle(art);
+                  return (
+                    <li key={art.id} className="light-index-row">
+                      <span className="light-index-num">#{String(num).padStart(2, '0')}</span>
+                      <div className="light-index-main">
+                        <Link
+                          to={`/blog/${encodeURIComponent(art.id)}`}
+                          className="light-index-link"
+                        >
+                          {art.title}
+                        </Link>
+                        <span className="light-index-sub">
+                          {idx === 0 && <strong className="light-latest-dot">Latest • </strong>}
+                          {paper ? 'Authorised Paper Article' : art.category} •{' '}
+                          {formatDisplayDate(art.published_date)}
                         </span>
-                        <span aria-hidden="true">◉</span>
+                      </div>
+                      <div className="light-index-stats">
+                        <span>♥ {likesCount}</span>
+                        <span>💬 {commentsCount}</span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          )}
+
+          {/* Filter Tabs & Search */}
+          <div className="light-controls-bar">
+            <div className="light-filter-tabs" role="tablist" aria-label="Filter publications">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'all'}
+                className={`light-tab-btn ${activeTab === 'all' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('all')}
+              >
+                <span>All Publications</span>
+                <span className="light-tab-count">{articles.length}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'blogs'}
+                className={`light-tab-btn ${activeTab === 'blogs' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('blogs')}
+              >
+                <span>Research Blogs</span>
+                <span className="light-tab-count">{researchBlogs.length}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'papers'}
+                className={`light-tab-btn ${activeTab === 'papers' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('papers')}
+              >
+                <span>Authorised Paper Articles</span>
+                <span className="light-tab-count">{paperArticles.length}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'datasets'}
+                className={`light-tab-btn ${activeTab === 'datasets' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('datasets')}
+              >
+                <span>Open Datasets</span>
+                <span className="light-tab-count">{sheets.length}</span>
+              </button>
+            </div>
+
+            {activeTab !== 'datasets' && (
+              <div className="light-search-row">
+                <input
+                  type="search"
+                  className="light-input light-search-input"
+                  placeholder="Search indexed articles, newspaper clippings, or topics..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  aria-label="Search articles"
+                />
+                {categories.length > 2 && (
+                  <div className="light-cat-pills">
+                    {categories.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        className={`light-cat-pill ${selectedCategory === cat ? 'is-active' : ''}`}
+                        onClick={() => setSelectedCategory(cat)}
+                      >
+                        {cat}
                       </button>
                     ))}
-                    {sheets.map((sheet) => (
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Datasets Tab View */}
+          {activeTab === 'datasets' ? (
+            <div className="blog-datasets-grid">
+              {sheets.map((sheet, idx) => (
+                <article key={sheet.id} className="light-article-card light-dataset-card">
+                  <div className="light-card-body">
+                    <div className="light-card-badges">
+                      <span className="light-index-badge">Dataset #{String(idx + 1).padStart(2, '0')}</span>
+                      <span className="light-type-badge">Authorised Official Sheet</span>
+                      {sheet.total_rows > 0 && (
+                        <span className="light-meta-chip">{sheet.total_rows} Records</span>
+                      )}
+                    </div>
+                    <h2 className="light-card-title">{sheet.name}</h2>
+                    <p className="light-card-intro">
+                      {sheet.description ||
+                        'Live structured official dataset synced from Google Drive for public verification.'}
+                    </p>
+                    <div className="light-card-footer">
                       <button
-                        key={sheet.id}
                         type="button"
-                        className="source-chip chip-slate inui-source-chip"
+                        className="btn light-btn-primary"
                         onClick={() => onOpenSource?.(sheet)}
                       >
-                        <span>
-                          Open Dataset on Page • {sheet.name}
-                          {sheet.total_rows ? ` (${sheet.total_rows} rows)` : ''}
-                        </span>
-                        <span aria-hidden="true">◉</span>
+                        <span>Open Full Searchable Table on Page ◉</span>
                       </button>
-                    ))}
-                  </div>
-
-                  {sheetWithPreview && (
-                    <div className="sheet-preview-box">
-                      <div className="sheet-preview-head">
-                        <h4>
-                          Live Data Sheet Preview: {sheetWithPreview.name}
-                          {sheetWithPreview.total_rows
-                            ? ` (${sheetWithPreview.total_rows} total records)`
-                            : ''}
-                        </h4>
-                        <button
-                          type="button"
-                          className="btn btn-cite"
-                          onClick={() => onOpenSource?.(sheetWithPreview)}
-                        >
-                          Open Full Searchable Table Here →
-                        </button>
-                      </div>
-                      <div className="sheet-table-scroll">
-                        <table className="sheet-table">
-                          <thead>
-                            <tr>
-                              {sheetWithPreview.preview_rows[0].map((cell, idx) => (
-                                <th key={idx}>{cell}</th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {sheetWithPreview.preview_rows.slice(1).map((row, rIdx) => (
-                              <tr key={rIdx}>
-                                {row.map((cell, cIdx) => (
-                                  <td key={cIdx}>{cell}</td>
-                                ))}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
                     </div>
-                  )}
-                </div>
-              </RevealBlock>
-            </article>
-          </div>
-        </section>
-      )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : filteredArticles.length === 0 ? (
+            <div className="light-empty-box">
+              <p>No articles match your current filter. Try clearing your search or category.</p>
+            </div>
+          ) : (
+            /* Very Light Editorial Article Cards — Supporting Image + Introduction ONLY */
+            <div className="light-articles-grid">
+              {filteredArticles.map((art, idx) => {
+                const paper = isPaperArticle(art);
+                const idxNum = art.article_index || idx + 1;
+                const isLatest = idxNum === 1;
+                const commentsOpen = expandedCommentsId === art.id;
 
-      {/* Additional Synced Drive Publications Grid */}
-      {otherArticles.length > 0 && (
-        <section className="content-band content-band--elevated">
-          <div className="full-width-inner">
-            <RevealBlock>
-              <div className="blog-grid-header">
-                <span className="eyebrow">Observatory Archive • Synced From Drive</span>
-                <h2 className="section-title">More Published Observatory Reports &amp; PDFs</h2>
-              </div>
-            </RevealBlock>
-
-            <div className="blog-editorial-grid">
-              {otherArticles.map((art, idx) => (
-                <RevealBlock key={art.id} delay={idx * 60}>
-                  <article className="editorial-article-card">
+                return (
+                  <article key={art.id} className="light-article-card">
                     <Link
                       to={`/blog/${encodeURIComponent(art.id)}`}
-                      className="editorial-article-media"
+                      className="light-card-media"
                       aria-label={`Read ${art.title}`}
                     >
                       <img
-                        src={getArticleCover(art, idx + 1)}
+                        src={getArticleCover(art, idx)}
                         alt={art.title}
-                        className="editorial-article-img"
-                        loading="lazy"
+                        className="light-card-img"
+                        loading={idx < 4 ? 'eager' : 'lazy'}
                         decoding="async"
                       />
-                      <span className="pill-tag editorial-article-badge">{art.category}</span>
+                      <span className="light-media-index">
+                        #{String(idxNum).padStart(2, '0')}
+                        {isLatest ? ' • Latest' : ''}
+                      </span>
+                      <span className="light-media-type">
+                        {paper ? 'Authorised Paper Article' : art.category || 'Research Blog'}
+                      </span>
                     </Link>
 
-                    <div className="editorial-article-body">
-                      <div className="editorial-article-meta">
-                        <span>{formatDisplayDate(art.published_date)}</span>
+                    <div className="light-card-body">
+                      <div className="light-card-meta">
+                        <span className="light-card-author">
+                          {art.author || 'Emerald Green Environment Trust'}
+                        </span>
+                        <span aria-hidden="true">•</span>
+                        <time>{formatDisplayDate(art.published_date)}</time>
                         {art.read_time && (
                           <>
                             <span aria-hidden="true">•</span>
@@ -350,65 +329,151 @@ export function BlogPage({ blogState, onOpenSource }) {
                         )}
                       </div>
 
-                      <h3 className="editorial-article-title">
+                      <h2 className="light-card-title">
                         <Link to={`/blog/${encodeURIComponent(art.id)}`}>{art.title}</Link>
-                      </h3>
+                      </h2>
 
-                      <p className="editorial-article-excerpt">{art.summary}</p>
+                      {/* Concise Introduction ONLY (no full article dump) */}
+                      <p className="light-card-intro">{buildShortIntro(art)}</p>
 
-                      {/* Clickable Source of Publication directly on Card (opens on UI page!) */}
-                      <PublicationSourceBar article={art} onOpenSource={onOpenSource} compact />
+                      {/* Clickable Source of Publication Pill */}
+                      <div className="light-source-wrap">
+                        <PublicationSourceBar article={art} onOpenSource={onOpenSource} compact />
+                      </div>
 
-                      <div className="editorial-article-footer editorial-article-footer--split">
+                      {/* Like & Comment Bar + Read Full Article CTA */}
+                      <div className="light-card-footer">
+                        <ArticleLikeCommentBar
+                          articleId={art.id}
+                          engagement={engagement}
+                          commentExpanded={commentsOpen}
+                          onCommentClick={() =>
+                            setExpandedCommentsId((prev) => (prev === art.id ? null : art.id))
+                          }
+                        />
                         <Link
                           to={`/blog/${encodeURIComponent(art.id)}`}
-                          className="editorial-read-link"
+                          className="btn light-btn-primary light-read-btn"
                         >
-                          <span>Read Full Blog Entry</span>
-                          <span className="arrow-glyph" aria-hidden="true">
-                            →
-                          </span>
+                          <span>Read Full Article →</span>
                         </Link>
-                        {art.content_kind === 'pdf_scan' || art.content_kind === 'pdf_article' ? (
-                          <button
-                            type="button"
-                            className="mini-source mini-source-btn"
-                            onClick={() =>
-                              onOpenSource?.(
-                                art.publication_source || {
-                                  id: art.id,
-                                  name: art.title,
-                                  file_name: art.file_name,
-                                  kind: 'pdf',
-                                  mime_type: 'application/pdf',
-                                  publisher: art.author,
-                                  published_date: art.published_date,
-                                  page_count: art.page_count,
-                                  view_url: `/api/source/view/${art.id}`,
-                                  download_url: `/api/source/download/${art.id}`,
-                                }
-                              )
-                            }
-                          >
-                            Open PDF Here ◉
-                          </button>
-                        ) : null}
+                      </div>
+
+                      {/* Expandable On-Card Comments Drawer */}
+                      {commentsOpen && (
+                        <div className="light-card-comments-drawer">
+                          <ArticleCommentsPanel
+                            articleId={art.id}
+                            engagement={engagement}
+                            compact
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Dedicated Authorised Paper Articles Shelf (Light Editorial Surface) */}
+          {paperArticles.length > 0 && activeTab !== 'datasets' && (
+            <section
+              id="paper-articles"
+              className="light-paper-shelf"
+              aria-label="Authorised Paper Articles"
+            >
+              <div className="light-shelf-head">
+                <span className="light-kicker">Verified Print Press • Authorised Sources</span>
+                <h2 className="light-shelf-title">Published Newspaper &amp; Paper Articles</h2>
+                <p className="light-shelf-sub">
+                  Original scanned newspaper clippings and print reports from Drive — click any
+                  paper article to read all pages directly on screen without leaving the site.
+                </p>
+              </div>
+
+              <div className="light-paper-grid">
+                {paperArticles.map((paper) => (
+                  <article key={paper.id} className="light-paper-card">
+                    <button
+                      type="button"
+                      className="light-paper-thumb"
+                      onClick={() =>
+                        onOpenSource?.(
+                          paper.publication_source || {
+                            id: paper.id,
+                            name: paper.title,
+                            file_name: paper.file_name,
+                            kind: 'pdf',
+                            mime_type: 'application/pdf',
+                            publisher: paper.author,
+                            published_date: paper.published_date,
+                            page_count: paper.page_count,
+                            view_url: `/api/source/view/${paper.id}`,
+                            download_url: `/api/source/download/${paper.id}`,
+                          }
+                        )
+                      }
+                    >
+                      <img
+                        src={getArticleCover(paper, 0)}
+                        alt={`${paper.title} — Front Page Scan`}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <span className="light-paper-stamp">
+                        Print Scan • {paper.page_count || 'PDF'} Pages
+                      </span>
+                    </button>
+
+                    <div className="light-paper-copy">
+                      <div className="light-card-badges">
+                        <span className="light-index-badge">
+                          #{String(paper.article_index || 1).padStart(2, '0')}
+                        </span>
+                        <span className="light-type-badge">Authorised Press Source</span>
+                        <span className="light-meta-chip">{paper.author}</span>
+                      </div>
+                      <h3 className="light-card-title">{paper.title}</h3>
+                      <p className="light-card-intro">{buildShortIntro(paper)}</p>
+                      <div className="light-paper-actions">
+                        <button
+                          type="button"
+                          className="btn light-btn-primary"
+                          onClick={() =>
+                            onOpenSource?.(
+                              paper.publication_source || {
+                                id: paper.id,
+                                name: paper.title,
+                                file_name: paper.file_name,
+                                kind: 'pdf',
+                                mime_type: 'application/pdf',
+                                publisher: paper.author,
+                                published_date: paper.published_date,
+                                page_count: paper.page_count,
+                                view_url: `/api/source/view/${paper.id}`,
+                                download_url: `/api/source/download/${paper.id}`,
+                              }
+                            )
+                          }
+                        >
+                          <span>Read Paper PDF on Page ({paper.page_count || 'PDF'} pp) ◉</span>
+                        </button>
+                        <Link
+                          to={`/blog/${encodeURIComponent(paper.id)}`}
+                          className="btn light-btn-outline"
+                        >
+                          <span>Full Article &amp; Comments →</span>
+                        </Link>
                       </div>
                     </div>
                   </article>
-                </RevealBlock>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      <GlossaryPopup
-        activeGlossary={activeGlossary}
-        onClose={closeGlossary}
-        onPopupMouseEnter={handlePopupMouseEnter}
-        onPopupMouseLeave={handlePopupMouseLeave}
-      />
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      </section>
     </main>
   );
 }

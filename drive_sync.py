@@ -135,6 +135,8 @@ class ArticleItem:
     blocks: List[Dict[str, Any]] = field(default_factory=list)
     publication_source: Optional[Dict[str, Any]] = None
     publication_sources: List[Dict[str, Any]] = field(default_factory=list)
+    article_index: int = 0
+    sort_timestamp: str = ""
 
 
 @dataclass
@@ -720,6 +722,61 @@ class DriveSyncService(DriveBaseClient):
     # ------------------------------------------------------------------
     # Rich Content Parsing Helpers
     # ------------------------------------------------------------------
+    @staticmethod
+    def _extract_sort_timestamp(name: str, mtime_raw: str) -> str:
+        """
+        Return a sortable ISO-8601 timestamp string (YYYY-MM-DDTHH:MM:SSZ)
+        prioritizing explicit YYYY-MM-DD dates in the filename, then ISO modifiedTime.
+        """
+        m = re.match(r"^(\d{4})[-_](\d{2})[-_](\d{2})", name.strip())
+        if m:
+            y, mo, d = m.groups()
+            return f"{y}-{mo}-{d}T12:00:00Z"
+
+        raw = (mtime_raw or "").strip()
+        if raw:
+            try:
+                dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+                return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            except Exception:
+                pass
+            # Handle Drive embeddedfolderview dates like "Nov 21" or "Feb 20" or "5:12 am"
+            now_year = datetime.now(timezone.utc).year
+            for fmt in ("%b %d, %Y", "%B %d, %Y", "%b %d"):
+                try:
+                    dt = datetime.strptime(raw, fmt)
+                    if fmt == "%b %d":
+                        dt = dt.replace(year=now_year)
+                    return dt.strftime("%Y-%m-%dT00:00:00Z")
+                except Exception:
+                    continue
+            if re.search(r"\d{1,2}:\d{2}\s*(?:am|pm)", raw, re.IGNORECASE):
+                return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return "1970-01-01T00:00:00Z"
+
+    @staticmethod
+    def _choose_supporting_image(title: str, category: str, index_hint: int = 0) -> str:
+        """Select a contextually matched supporting editorial image so every article has a visual."""
+        text = f"{title} {category}".lower()
+        if re.search(r"\b(?:flood|floodplain|rainfall|drainage|catchment|monsoon|wetland)\b", text):
+            return "/images/editorial-floodplain.jpg"
+        if re.search(r"\b(?:water|stream|river|mithi|watershed)\b", text):
+            return "/images/editorial-watershed.jpg"
+        if re.search(r"\b(?:aarey|forest|biodiversity|wildlife|canopy|trees?)\b", text):
+            return "/images/editorial-biodiversity.jpg"
+        if re.search(r"\b(?:heat|shade|temperature|corridor|transit)\b", text):
+            return "/images/editorial-shade-corridor.jpg"
+        if re.search(r"\b(?:population|density|overcrowding|urban|concrete|fsi|vertical)\b", text):
+            return "/images/editorial-urban-ecology.jpg"
+        pool = [
+            "/images/editorial-urban-ecology.jpg",
+            "/images/editorial-shade-corridor.jpg",
+            "/images/editorial-watershed.jpg",
+            "/images/editorial-biodiversity.jpg",
+            "/images/editorial-floodplain.jpg",
+        ]
+        return pool[index_hint % len(pool)]
+
     @staticmethod
     def _extract_date_from_name(name: str) -> Tuple[str, str]:
         """Extracts leading YYYY-MM-DD from filename, returning (formatted_date, remainder)."""
@@ -1444,11 +1501,14 @@ class DriveSyncService(DriveBaseClient):
                 pdf_url=f"/api/source/view/{fid}",
                 sheet_url=None,
                 content_kind="slides" if is_slides else pdf_data["content_kind"],
-                cover_image=f"/api/source/pdf-page/{fid}/1?scale=1.35" if raw else None,
+                cover_image=f"/api/source/pdf-page/{fid}/1?scale=1.35"
+                if raw
+                else self._choose_supporting_image(pdf_data["title"], category),
                 page_count=page_count,
                 blocks=pdf_data["blocks"],
                 publication_source=asdict(pdf_src),
                 publication_sources=[asdict(pdf_src)],
+                sort_timestamp=self._extract_sort_timestamp(name, mtime_raw),
             )
             return art, pdf_src, None
 
@@ -1552,10 +1612,11 @@ class DriveSyncService(DriveBaseClient):
                 pdf_url=f"/api/source/view/{fid}" if is_gdoc else None,
                 sheet_url=None,
                 content_kind="markdown" if ext == ".md" else "document",
-                cover_image=None,
+                cover_image=self._choose_supporting_image(parsed["title"], category),
                 blocks=parsed["blocks"],
                 publication_source=asdict(doc_source),
                 publication_sources=pub_sources,
+                sort_timestamp=self._extract_sort_timestamp(name, mtime_raw),
             )
             return art, None, None
 
@@ -1603,6 +1664,7 @@ class DriveSyncService(DriveBaseClient):
                 ],
                 publication_source=asdict(img_src),
                 publication_sources=[asdict(img_src)],
+                sort_timestamp=self._extract_sort_timestamp(name, mtime_raw),
             )
             return art, None, None
 
@@ -1746,14 +1808,17 @@ class DriveSyncService(DriveBaseClient):
                     art.publication_sources.append(asdict(ssrc))
                     existing_src_ids.add(ssrc.id)
 
-        # Prioritize long-form written articles over scanned PDFs for the featured headline,
-        # while keeping population density reports at the top
+        # Sort strictly LATEST FIRST by Drive / publication timestamp so new Drive uploads lead immediately
         articles.sort(
-            key=lambda a: (
-                0 if a.content_kind in ("document", "markdown") else 1,
-                0 if any(k in a.title.lower() for k in ("overcrowding", "population", "density")) else 1,
-            )
+            key=lambda a: (a.sort_timestamp or "1970-01-01T00:00:00Z", a.title.lower()),
+            reverse=True,
         )
+
+        # Assign clean sequential index numbers (#1 = Latest) and guarantee every article has a supporting image
+        for idx, art in enumerate(articles, start=1):
+            art.article_index = idx
+            if not art.cover_image:
+                art.cover_image = self._choose_supporting_image(art.title, art.category, idx - 1)
 
         using_fallback = False
         if not articles:

@@ -16,8 +16,9 @@ import {
 } from './pages/SubPages';
 import { useArticles } from './hooks/useArticles';
 import { useWorkPhotos } from './hooks/useWorkPhotos';
+import { useArticleEngagement } from './hooks/useArticleEngagement';
 
-function AppShell({ blogState, workPhotosState }) {
+function AppShell({ blogState, workPhotosState, engagement }) {
   const location = useLocation();
   const isHome = location.pathname === '/';
   const [activeSource, setActiveSource] = useState(null);
@@ -40,6 +41,7 @@ function AppShell({ blogState, workPhotosState }) {
                 <HomePage
                   blogState={blogState}
                   workPhotosState={workPhotosState}
+                  engagement={engagement}
                   onOpenSource={setActiveSource}
                 />
               }
@@ -47,12 +49,22 @@ function AppShell({ blogState, workPhotosState }) {
             <Route path="/about" element={<AboutPage blogState={blogState} />} />
             <Route
               path="/blog"
-              element={<BlogPage blogState={blogState} onOpenSource={setActiveSource} />}
+              element={
+                <BlogPage
+                  blogState={blogState}
+                  engagement={engagement}
+                  onOpenSource={setActiveSource}
+                />
+              }
             />
             <Route
               path="/blog/:id"
               element={
-                <ArticleDetailPage blogState={blogState} onOpenSource={setActiveSource} />
+                <ArticleDetailPage
+                  blogState={blogState}
+                  engagement={engagement}
+                  onOpenSource={setActiveSource}
+                />
               }
             />
             <Route path="/mission-vision" element={<MissionVisionPage />} />
@@ -67,6 +79,7 @@ function AppShell({ blogState, workPhotosState }) {
                 <HomePage
                   blogState={blogState}
                   workPhotosState={workPhotosState}
+                  engagement={engagement}
                   onOpenSource={setActiveSource}
                 />
               }
@@ -85,10 +98,15 @@ function AppShell({ blogState, workPhotosState }) {
 export default function App() {
   const blogState = useArticles();
   const workPhotosState = useWorkPhotos();
+  const engagement = useArticleEngagement();
 
   return (
     <SmoothScrollProvider>
-      <AppShell blogState={blogState} workPhotosState={workPhotosState} />
+      <AppShell
+        blogState={blogState}
+        workPhotosState={workPhotosState}
+        engagement={engagement}
+      />
     </SmoothScrollProvider>
   );
 }

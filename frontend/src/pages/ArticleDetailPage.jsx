@@ -9,6 +9,7 @@ import {
 } from '../components/JournalFeatures';
 import { DriveBlogRenderer, PublicationSourceBar } from '../components/DriveBlogRenderer';
 import { InlinePdfReader } from '../components/InUiSourceViewer';
+import { ArticleCommentsPanel, ArticleLikeCommentBar } from '../components/ArticleEngagement';
 import {
   buildArticleTimeline,
   buildBeyondTheArticle,
@@ -39,7 +40,7 @@ function getArticleCover(article, index = 0) {
   return EDITORIAL_COVERS[Math.max(0, index) % EDITORIAL_COVERS.length];
 }
 
-export function ArticleDetailPage({ blogState, onOpenSource }) {
+export function ArticleDetailPage({ blogState, engagement, onOpenSource }) {
   const { id } = useParams();
   const [linkCopied, setLinkCopied] = useState(false);
   const [citationCopied, setCitationCopied] = useState(false);
@@ -274,7 +275,7 @@ export function ArticleDetailPage({ blogState, onOpenSource }) {
   const claimedGlossaryTerms = new Set();
 
   return (
-    <main className="page-main content-page content-page--reader">
+    <main className="page-main content-page content-page--reader content-page--reader-light">
       {/* Subtle Publication Reading Progress Bar */}
       <div className="reading-progress-track" aria-hidden="true">
         <div ref={progressRef} className="reading-progress-fill" />
@@ -325,6 +326,10 @@ export function ArticleDetailPage({ blogState, onOpenSource }) {
             <div className="pub-header-inner">
               <RevealBlock>
                 <div className="pub-kicker-row">
+                  <span className="light-index-badge">
+                    Article #{String(article.article_index || Math.max(1, currentIndex + 1)).padStart(2, '0')}
+                    {(article.article_index || currentIndex + 1) === 1 ? ' • Latest' : ''}
+                  </span>
                   <span className="journal-masthead-tag">
                     <span className="journal-masthead-dot" aria-hidden="true" />
                     <span>Emerald Green Journal</span>
@@ -388,14 +393,19 @@ export function ArticleDetailPage({ blogState, onOpenSource }) {
                   )}
                 </div>
 
-                <div className="pub-share-actions" aria-label="Inspect source and share">
+                <div className="pub-share-actions" aria-label="Like, comment, inspect source and share">
+                  <ArticleLikeCommentBar
+                    articleId={article.id}
+                    engagement={engagement}
+                    onCommentClick={() => scrollTo('#article-comments', { offset: -96 })}
+                  />
                   {primarySource && (
                     <button
                       type="button"
                       className="btn btn-cite evidence-inline-trigger"
                       onClick={() => onOpenSource?.(primarySource)}
                     >
-                      Open Source on Page ({publicationSources.length}) →
+                      Open Source ({publicationSources.length}) →
                     </button>
                   )}
                   <button type="button" className="btn btn-cite" onClick={handleCopyLink}>
@@ -621,6 +631,15 @@ export function ArticleDetailPage({ blogState, onOpenSource }) {
                   </div>
                 </section>
               )}
+              {/* Persistent Reader Likes & Comments Section */}
+              <div className="article-reader-engagement-wrap">
+                <ArticleLikeCommentBar
+                  articleId={article.id}
+                  engagement={engagement}
+                  onCommentClick={() => scrollTo('#article-comments', { offset: -96 })}
+                />
+                <ArticleCommentsPanel articleId={article.id} engagement={engagement} />
+              </div>
             </div>
           </div>
 

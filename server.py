@@ -21,6 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
+from db import db_manager
 from drive_sync import (
     BASE_DIR,
     DEFAULT_FOLDER_ID,
@@ -53,6 +54,12 @@ async def perform_sync(force: bool = False) -> Dict[str, Any]:
             prev_fp = latest_payload.get("fingerprint") if latest_payload else None
             payload = await asyncio.to_thread(sync_service.sync)
             latest_payload = payload
+            try:
+                await asyncio.to_thread(
+                    db_manager.sync_articles_index, payload.get("articles", [])
+                )
+            except Exception:
+                pass
             if prev_fp and payload.get("fingerprint") != prev_fp:
                 await _broadcast(subscribers, payload)
             return payload
@@ -139,6 +146,7 @@ async def health() -> JSONResponse:
         perform_sync(force=False),
         perform_photos_sync(force=False),
     )
+    db_status = await asyncio.to_thread(db_manager.get_status)
     return JSONResponse(
         {
             "status": "ok",
@@ -148,8 +156,100 @@ async def health() -> JSONResponse:
             "work_photos_folder_id": photos_payload.get("folder_id"),
             "work_photos_status": photos_payload.get("drive_status"),
             "work_photo_count": photos_payload.get("count", 0),
+            "database": db_status,
             "synced_at": articles_payload.get("synced_at"),
         },
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/api/db/status")
+async def get_db_status() -> JSONResponse:
+    """Return database backend status (Postgres on Vercel vs SQLite fallback) and row counts."""
+    await perform_sync(force=False)
+    status = await asyncio.to_thread(db_manager.get_status)
+    return JSONResponse(status, headers={"Cache-Control": "no-store"})
+
+
+# ----------------------------------------------------------------------
+# Database-Backed Article Index, Likes & Comments APIs
+# ----------------------------------------------------------------------
+class LikeToggleRequest(BaseModel):
+    visitor_id: str = Field(..., min_length=4, max_length=120)
+
+
+class CommentCreateRequest(BaseModel):
+    author_name: str = Field(..., min_length=2, max_length=80)
+    body: str = Field(..., min_length=2, max_length=1500)
+
+
+@app.get("/api/articles/index")
+async def get_articles_index() -> JSONResponse:
+    """Return the persistent ordered index of synced Drive articles with engagement counts."""
+    await perform_sync(force=False)
+    indexed = await asyncio.to_thread(db_manager.get_indexed_articles)
+    eng = await asyncio.to_thread(db_manager.get_engagement_summary, "")
+    for item in indexed:
+        aid = item["id"]
+        item["likes_count"] = eng["likes"].get(aid, 0)
+        item["comments_count"] = eng["comments_count"].get(aid, 0)
+    return JSONResponse(
+        {
+            "backend": eng["backend"],
+            "persistent": eng["persistent"],
+            "count": len(indexed),
+            "articles": indexed,
+        },
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/api/articles/engagement")
+async def get_articles_engagement(visitor_id: str = Query(default="")) -> JSONResponse:
+    """Return like counts, current visitor's liked map, and comment counts for all articles."""
+    summary = await asyncio.to_thread(db_manager.get_engagement_summary, visitor_id.strip())
+    return JSONResponse(summary, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/articles/{article_id}/like")
+async def toggle_article_like(article_id: str, req: LikeToggleRequest) -> JSONResponse:
+    """Toggle a like on an article for a given visitor_id and return updated count."""
+    count, liked = await asyncio.to_thread(
+        db_manager.toggle_like, article_id.strip(), req.visitor_id.strip()
+    )
+    return JSONResponse(
+        {"article_id": article_id, "likes_count": count, "liked": liked},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/api/articles/{article_id}/comments")
+async def list_article_comments(article_id: str) -> JSONResponse:
+    """Return all reader comments for an article (newest first)."""
+    comments = await asyncio.to_thread(db_manager.get_comments, article_id.strip())
+    return JSONResponse(
+        {"article_id": article_id, "count": len(comments), "comments": comments},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.post("/api/articles/{article_id}/comments")
+async def create_article_comment(article_id: str, req: CommentCreateRequest) -> JSONResponse:
+    """Store a new reader comment on an article in the database."""
+    author = req.author_name.strip()
+    body = req.body.strip()
+    if len(author) < 2 or len(body) < 2:
+        raise HTTPException(status_code=400, detail="Please enter both your name and a comment.")
+    comment = await asyncio.to_thread(db_manager.add_comment, article_id.strip(), author, body)
+    all_comments = await asyncio.to_thread(db_manager.get_comments, article_id.strip())
+    return JSONResponse(
+        {
+            "ok": True,
+            "comment": comment,
+            "count": len(all_comments),
+            "comments": all_comments,
+        },
+        status_code=201,
         headers={"Cache-Control": "no-store"},
     )
 
@@ -425,6 +525,15 @@ async def submit_ward_action(entry: WardActionSubmission) -> JSONResponse:
         "note": entry.note.strip(),
     }
     try:
+        await asyncio.to_thread(
+            db_manager.add_ward_submission,
+            record["name"],
+            record["email"],
+            record["ward"],
+            record["role"],
+            record["note"],
+            record["submitted_at"],
+        )
         existing = []
         if SUBMISSIONS_FILE.exists():
             existing = json.loads(SUBMISSIONS_FILE.read_text(encoding="utf-8"))

@@ -19,7 +19,7 @@ import { useSmoothScroll } from '../context/SmoothScrollContext';
  * - Overlapping editorial section bands with controlled rounded transitions
  * - Live Drive-to-Blog Observatory + Zero-Redirect Source Viewer + Live Drive Work Photo Gallery
  */
-export function HomePage({ blogState, workPhotosState, onOpenSource }) {
+export function HomePage({ blogState, workPhotosState, engagement, onOpenSource }) {
   const { featuredArticle, articles, pdfs, sheets, syncing, refreshArticles } = blogState;
   const { scrollTo } = useSmoothScroll();
 
@@ -183,6 +183,7 @@ export function HomePage({ blogState, workPhotosState, onOpenSource }) {
           sheets={sheets}
           syncing={syncing}
           onRefresh={refreshArticles}
+          engagement={engagement}
           onOpenSource={onOpenSource}
         />
       </div>

@@ -7,9 +7,9 @@ import { SectionSubheading } from './SectionSubheading';
 import { UrbanComparisonSlider } from './UrbanComparisonSlider';
 import { HorizontalStory } from './HorizontalStory';
 import { GlossaryPopup } from './JournalFeatures';
-import { DriveBlogRenderer, PublicationSourceBar } from './DriveBlogRenderer';
+import { PublicationSourceBar } from './DriveBlogRenderer';
+import { ArticleCommentsPanel, ArticleLikeCommentBar } from './ArticleEngagement';
 import { WorkGallery } from './WorkGallery';
-import { getArticleGlossary } from '../data/journalKnowledge';
 import { WORK_PROJECTS } from '../data/projects';
 
 /* ==========================================================================
@@ -143,266 +143,193 @@ export function AboutSection({ featuredArticle, isStandalone = false }) {
 }
 
 /* ==========================================================================
-   2. BLOG SECTION — Density & Land-Use Observatory (3-Part Editorial Layout)
+   2. BLOG SECTION — Light-Themed Indexed Article Intros (Latest First)
    ========================================================================== */
+const HOME_EDITORIAL_COVERS = [
+  '/images/editorial-urban-ecology.jpg',
+  '/images/editorial-shade-corridor.jpg',
+  '/images/editorial-watershed.jpg',
+  '/images/editorial-biodiversity.jpg',
+  '/images/editorial-floodplain.jpg',
+];
+
+function getShortIntroText(article) {
+  const raw =
+    article?.summary ||
+    (Array.isArray(article?.paragraphs) ? article.paragraphs[0] : '') ||
+    'Open the full publication and inspect authorised sources directly on this page.';
+  const clean = String(raw).replace(/\s+/g, ' ').trim();
+  return clean.length > 205 ? `${clean.slice(0, 202).replace(/\s+\S*$/, '')}…` : clean;
+}
+
 export function BlogSection({
-  featuredArticle,
   articles,
   pdfs,
   sheets,
   syncing,
   onRefresh,
+  engagement,
   onOpenSource,
   isStandalone = false,
 }) {
   const sectionRef = useRef(null);
   const inView = useInView(sectionRef, 0.12);
-  const [copied, setCopied] = useState(false);
-  const {
-    activeGlossary,
-    closeGlossary,
-    handleOpenTerm,
-    handleScheduleHover,
-    handleCancelHover,
-    handlePopupMouseEnter,
-    handlePopupMouseLeave,
-  } = useGlossaryPopover();
-
-  const featuredGlossary = useMemo(() => getArticleGlossary(featuredArticle), [featuredArticle]);
-  const claimedGlossaryTerms = new Set();
-
-  const otherArticles = articles.filter((a) => a.id !== featuredArticle?.id);
-  const sheetWithPreview = sheets.find(
-    (s) => Array.isArray(s.preview_rows) && s.preview_rows.length > 0
-  );
-
-  const handleCopyCitation = () => {
-    if (!featuredArticle) return;
-    const citation = `${featuredArticle.author || 'Emerald Green Environment Trust'} (${
-      featuredArticle.published_date || new Date().getFullYear()
-    }). "${featuredArticle.title}". Density & Land-Use Observatory.`;
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(citation).then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2500);
-      });
-    }
-  };
-
-  const articleParagraphs =
-    featuredArticle?.paragraphs && featuredArticle.paragraphs.length > 0
-      ? featuredArticle.paragraphs
-      : featuredArticle?.summary
-      ? [featuredArticle.summary]
-      : [];
-
-  const keyFinding = featuredArticle?.summary || articleParagraphs[0] || '';
+  const [expandedCommentsId, setExpandedCommentsId] = useState(null);
 
   return (
-    <section id="blog" ref={sectionRef} className="section section-blog">
+    <section id="blog" ref={sectionRef} className="section section-blog section-blog--light">
       <div className="full-width-inner">
         <SectionSubheading
-          eyebrow="Density & Land-Use Observatory"
+          eyebrow="Density & Land-Use Observatory • Latest First"
           title="Emerald Green Research & Field Journal"
-          subtitle="Evidence-based reports tracking population density, concretization, and rapid urbanization — structured for journalists, students, and citizens."
+          subtitle="Indexed articles and authorised paper publications synced live from Google Drive — read an introduction below or open the full article to like, comment, and inspect sources."
           pagePath="/blog"
-          buttonLabel="Open Dedicated Blog Page"
+          buttonLabel="Open Full Blog Directory"
           isStandalone={isStandalone}
           inView={inView}
           animation={
             <button
               type="button"
-              className="btn btn-outline btn-sync"
+              className="btn light-btn-outline btn-sync"
               onClick={onRefresh}
               disabled={syncing}
             >
               <span className={`live-dot ${syncing ? 'is-pulsing' : ''}`} />
-              <span>{syncing ? 'Syncing Live...' : 'Live Sync Now'}</span>
+              <span>{syncing ? 'Syncing Drive...' : 'Live Sync Now'}</span>
             </button>
           }
         />
 
-        {/* 3-Part Observatory Featured Article */}
-        {featuredArticle && (
-          <article className="blog-header-article glass-panel">
-            <div className="featured-top-meta">
-              <span className="pill-tag">{featuredArticle.category}</span>
-              <span className="pill-slate">Observatory Briefing</span>
-              <span className="meta-muted">{featuredArticle.published_date}</span>
-              {featuredArticle.read_time && (
-                <span className="meta-muted">• {featuredArticle.read_time}</span>
-              )}
-            </div>
+        {/* Indexed Light-Paper Article Cards (Supporting Image + Introduction ONLY, Latest First) */}
+        <div className="light-articles-grid">
+          {articles.map((art, idx) => {
+            const isPaper =
+              art.content_kind === 'pdf_scan' ||
+              art.content_kind === 'pdf_article' ||
+              art.mime_type === 'application/pdf';
+            const idxNum = art.article_index || idx + 1;
+            const cover =
+              art.cover_image || HOME_EDITORIAL_COVERS[idx % HOME_EDITORIAL_COVERS.length];
+            const commentsOpen = expandedCommentsId === art.id;
 
-            <h3 className="featured-article-title">{featuredArticle.title}</h3>
-            <p className="featured-article-author">
-              By {featuredArticle.author || 'Emerald Green Environment Trust'}
-            </p>
+            return (
+              <article key={art.id} className="light-article-card">
+                <Link
+                  to={`/blog/${encodeURIComponent(art.id)}`}
+                  className="light-card-media"
+                  aria-label={`Read ${art.title}`}
+                >
+                  <img
+                    src={cover}
+                    alt={art.title}
+                    className="light-card-img"
+                    loading={idx < 2 ? 'eager' : 'lazy'}
+                    decoding="async"
+                  />
+                  <span className="light-media-index">
+                    #{String(idxNum).padStart(2, '0')}
+                    {idxNum === 1 ? ' • Latest' : ''}
+                  </span>
+                  <span className="light-media-type">
+                    {isPaper ? 'Authorised Paper Article' : art.category || 'Research Blog'}
+                  </span>
+                </Link>
 
-            {/* PART 1: Key Finding Callout */}
-            {keyFinding && (
-              <div className="observatory-step key-finding-box">
-                <div className="step-label-row">
-                  <span className="step-num">01</span>
-                  <span className="step-title">Key Finding</span>
-                </div>
-                <p className="key-finding-text">{keyFinding}</p>
-              </div>
-            )}
-
-            {/* PART 2: Full Written Research Article via Universal DriveBlogRenderer */}
-            <div className="observatory-step">
-              <div className="step-label-row">
-                <span className="step-num">02</span>
-                <span className="step-title">Full Research Article</span>
-              </div>
-              <div className="featured-article-body">
-                <DriveBlogRenderer
-                  article={featuredArticle}
-                  glossary={featuredGlossary}
-                  claimedTerms={claimedGlossaryTerms}
-                  activeTermId={activeGlossary?.entry.id || null}
-                  onOpenTerm={handleOpenTerm}
-                  onScheduleHover={handleScheduleHover}
-                  onCancelHover={handleCancelHover}
-                  onOpenSource={onOpenSource}
-                />
-              </div>
-            </div>
-
-            {/* PART 3: Open Evidence (Zero-Redirect On-Page PDFs + Google Sheets + Citation) */}
-            <div className="observatory-step open-evidence-box" aria-label="Source of Publication and Open Evidence">
-              <div className="evidence-head">
-                <div className="step-label-row">
-                  <span className="step-num">03</span>
-                  <span className="step-title">Source of Publication — Opens on This Page</span>
-                </div>
-                <button type="button" className="btn btn-cite" onClick={handleCopyCitation}>
-                  {copied ? 'Citation Copied ✓' : 'Copy Public Citation'}
-                </button>
-              </div>
-
-              <PublicationSourceBar article={featuredArticle} onOpenSource={onOpenSource} />
-
-              <div className="sources-chip-row" style={{ marginTop: '0.8rem' }}>
-                {pdfs.map((pdf) => (
-                  <button
-                    key={pdf.id}
-                    type="button"
-                    className="source-chip inui-source-chip"
-                    onClick={() => onOpenSource?.(pdf)}
-                  >
-                    <span>
-                      Open PDF Here • {pdf.name}
-                      {pdf.page_count ? ` (${pdf.page_count} pp)` : ''}
+                <div className="light-card-body">
+                  <div className="light-card-meta">
+                    <span className="light-card-author">
+                      {art.author || 'Emerald Green Environment Trust'}
                     </span>
-                    <span aria-hidden="true">◉</span>
-                  </button>
-                ))}
-                {sheets.map((sheet) => (
-                  <button
-                    key={sheet.id}
-                    type="button"
-                    className="source-chip chip-slate inui-source-chip"
-                    onClick={() => onOpenSource?.(sheet)}
-                  >
-                    <span>
-                      Open Dataset Here • {sheet.name}
-                      {sheet.total_rows ? ` (${sheet.total_rows} rows)` : ''}
-                    </span>
-                    <span aria-hidden="true">◉</span>
-                  </button>
-                ))}
-              </div>
-
-              {sheetWithPreview && (
-                <div className="sheet-preview-box">
-                  <div className="sheet-preview-head">
-                    <h4>Live Data Sheet Preview: {sheetWithPreview.name}</h4>
-                    <button
-                      type="button"
-                      className="btn btn-cite"
-                      onClick={() => onOpenSource?.(sheetWithPreview)}
-                    >
-                      Open Full Searchable Table Here →
-                    </button>
-                  </div>
-                  <div className="sheet-table-scroll">
-                    <table className="sheet-table">
-                      <thead>
-                        <tr>
-                          {sheetWithPreview.preview_rows[0].map((cell, idx) => (
-                            <th key={idx}>{cell}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {sheetWithPreview.preview_rows.slice(1).map((row, rIdx) => (
-                          <tr key={rIdx}>
-                            {row.map((cell, cIdx) => (
-                              <td key={cIdx}>{cell}</td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="featured-article-actions">
-              <Link
-                to={`/blog/${encodeURIComponent(featuredArticle.id)}`}
-                className="btn btn-primary"
-              >
-                <span>Open Standalone Article View →</span>
-              </Link>
-            </div>
-          </article>
-        )}
-
-        {/* Additional Synced Articles Grid */}
-        {otherArticles.length > 0 && (
-          <div className="more-articles-block">
-            <h3 className="more-articles-heading">More Published Observatory Reports &amp; PDFs</h3>
-            <div className="blog-grid">
-              {otherArticles.map((art) => (
-                <article key={art.id} className="blog-card glass-panel">
-                  <div className="blog-card-top">
-                    <span className="pill-tag">{art.category}</span>
-                    <span className="meta-muted">{art.published_date}</span>
-                  </div>
-                  <h4 className="blog-card-title">{art.title}</h4>
-                  <p className="blog-card-excerpt">{art.summary}</p>
-                  <PublicationSourceBar article={art} onOpenSource={onOpenSource} compact />
-                  <div className="blog-card-footer blog-card-footer--split">
-                    <Link to={`/blog/${encodeURIComponent(art.id)}`} className="text-link">
-                      Read Full Report →
-                    </Link>
-                    {art.publication_source && (
-                      <button
-                        type="button"
-                        className="mini-source mini-source-btn"
-                        onClick={() => onOpenSource?.(art.publication_source)}
-                      >
-                        Open Source Here ◉
-                      </button>
+                    <span aria-hidden="true">•</span>
+                    <time>{art.published_date}</time>
+                    {art.read_time && (
+                      <>
+                        <span aria-hidden="true">•</span>
+                        <span>{art.read_time}</span>
+                      </>
                     )}
                   </div>
-                </article>
+
+                  <h3 className="light-card-title">
+                    <Link to={`/blog/${encodeURIComponent(art.id)}`}>{art.title}</Link>
+                  </h3>
+
+                  <p className="light-card-intro">{getShortIntroText(art)}</p>
+
+                  <div className="light-source-wrap">
+                    <PublicationSourceBar article={art} onOpenSource={onOpenSource} compact />
+                  </div>
+
+                  <div className="light-card-footer">
+                    <ArticleLikeCommentBar
+                      articleId={art.id}
+                      engagement={engagement}
+                      commentExpanded={commentsOpen}
+                      onCommentClick={() =>
+                        setExpandedCommentsId((prev) => (prev === art.id ? null : art.id))
+                      }
+                    />
+                    <Link
+                      to={`/blog/${encodeURIComponent(art.id)}`}
+                      className="btn light-btn-primary light-read-btn"
+                    >
+                      <span>Read Full Article →</span>
+                    </Link>
+                  </div>
+
+                  {commentsOpen && (
+                    <div className="light-card-comments-drawer">
+                      <ArticleCommentsPanel articleId={art.id} engagement={engagement} compact />
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Authorised Sources Quick Strip (Zero Redirects) */}
+        {(pdfs.length > 0 || sheets.length > 0) && (
+          <div className="light-sources-strip" aria-label="Authorised Sources and Datasets">
+            <div className="light-sources-strip-head">
+              <span className="light-kicker">Authorised Evidence • Opens Directly on Page</span>
+              <Link to="/blog" className="light-text-link">
+                Explore Full Indexed Archive →
+              </Link>
+            </div>
+            <div className="sources-chip-row">
+              {pdfs.map((pdf) => (
+                <button
+                  key={pdf.id}
+                  type="button"
+                  className="light-source-chip"
+                  onClick={() => onOpenSource?.(pdf)}
+                >
+                  <span>
+                    Paper PDF • {pdf.name}
+                    {pdf.page_count ? ` (${pdf.page_count} pp)` : ''}
+                  </span>
+                  <span aria-hidden="true">◉</span>
+                </button>
+              ))}
+              {sheets.map((sheet) => (
+                <button
+                  key={sheet.id}
+                  type="button"
+                  className="light-source-chip is-dataset"
+                  onClick={() => onOpenSource?.(sheet)}
+                >
+                  <span>
+                    Official Dataset • {sheet.name}
+                    {sheet.total_rows ? ` (${sheet.total_rows} rows)` : ''}
+                  </span>
+                  <span aria-hidden="true">◉</span>
+                </button>
               ))}
             </div>
           </div>
         )}
       </div>
-
-      <GlossaryPopup
-        activeGlossary={activeGlossary}
-        onClose={closeGlossary}
-        onPopupMouseEnter={handlePopupMouseEnter}
-        onPopupMouseLeave={handlePopupMouseLeave}
-      />
     </section>
   );
 }
@@ -509,6 +436,17 @@ export function WorkSection({ isStandalone = false, workPhotosState }) {
 
   return (
     <div id="work" className="section-work-wrapper">
+      {!isStandalone && workPhotosState && (
+        <div className="home-work-gallery-wrap">
+          <WorkGallery workPhotosState={workPhotosState} />
+          <div className="full-width-inner home-work-gallery-cta">
+            <Link to="/work" className="btn btn-outline btn-large">
+              <span>Open Dedicated Our Work &amp; Gallery Page →</span>
+            </Link>
+          </div>
+        </div>
+      )}
+
       <HorizontalStory
         eyebrow="Our Work & Interventions"
         title="Countering Urban Sprawl on the Ground"
@@ -524,17 +462,6 @@ export function WorkSection({ isStandalone = false, workPhotosState }) {
         slides={WORK_PROJECTS}
         className="hstory-work"
       />
-
-      {!isStandalone && workPhotosState && (
-        <div className="home-work-gallery-wrap">
-          <WorkGallery workPhotosState={workPhotosState} compact />
-          <div className="full-width-inner home-work-gallery-cta">
-            <Link to="/work" className="btn btn-outline btn-large">
-              <span>View All Field Photographs on Our Work Page →</span>
-            </Link>
-          </div>
-        </div>
-      )}
 
       <section className="section section-work-action">
         <div className="full-width-inner">
@@ -705,7 +632,7 @@ export function LocationSection({ isStandalone = false }) {
               <div>
                 <h3 className="contact-label">Phone Number</h3>
                 <p className="contact-value">
-                  <a href="tel:+917039571747">+91 7039571747</a>
+                  <a href="tel:+917977015044">+91 7977015044</a>
                 </p>
               </div>
             </div>
