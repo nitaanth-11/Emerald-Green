@@ -168,10 +168,10 @@ html.has-leaf-cursor input[type='range'] {
    -------------------------------------------------------------------------- */
 .reveal-block {
   opacity: 0;
-  transform: translate3d(0, 22px, 0);
+  transform: translate3d(0, 14px, 0);
   transition:
-    opacity 580ms var(--ease-editorial) var(--reveal-delay, 0ms),
-    transform 680ms var(--ease-editorial) var(--reveal-delay, 0ms);
+    opacity 320ms var(--ease-editorial) var(--reveal-delay, 0ms),
+    transform 380ms var(--ease-editorial) var(--reveal-delay, 0ms);
   will-change: opacity, transform;
 }
 

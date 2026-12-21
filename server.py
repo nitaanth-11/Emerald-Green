@@ -557,12 +557,19 @@ async def submit_ward_action(entry: WardActionSubmission) -> JSONResponse:
 FRONTEND_DIST = BASE_DIR / "frontend" / "dist"
 
 
+NO_CACHE_HTML_HEADERS = {
+    "Cache-Control": "no-cache, no-store, must-revalidate",
+    "Pragma": "no-cache",
+    "Expires": "0",
+}
+
+
 @app.get("/")
 async def serve_index() -> FileResponse:
     dist_index = FRONTEND_DIST / "index.html"
     if dist_index.exists():
-        return FileResponse(dist_index, media_type="text/html")
-    return FileResponse(BASE_DIR / "index.html", media_type="text/html")
+        return FileResponse(dist_index, media_type="text/html", headers=NO_CACHE_HTML_HEADERS)
+    return FileResponse(BASE_DIR / "index.html", media_type="text/html", headers=NO_CACHE_HTML_HEADERS)
 
 
 @app.get("/{full_path:path}")
@@ -574,25 +581,33 @@ async def serve_spa_or_asset(full_path: str) -> FileResponse:
     if FRONTEND_DIST.exists():
         candidate = (FRONTEND_DIST / full_path).resolve()
         if str(candidate).startswith(str(FRONTEND_DIST.resolve())) and candidate.is_file():
-            return FileResponse(candidate)
+            headers = (
+                {"Cache-Control": "public, max-age=31536000, immutable"}
+                if full_path.startswith("assets/")
+                else None
+            )
+            return FileResponse(candidate, headers=headers)
 
-    # 2. Check workspace root static assets (logo.png, bg-forest.jpg, snake-frame.png, etc.)
-    root_allowed = {
-        "index.html",
-        "styles.css",
-        "script.js",
-        "logo.png",
-        "logo.jpg",
-        "bg-forest.jpg",
-        "snake-frame.png",
-    }
-    if full_path in root_allowed and (BASE_DIR / full_path).is_file():
-        return FileResponse(BASE_DIR / full_path)
+    # Never serve HTML SPA fallback for missing static assets (prevents MIME-type blank screen on stale caches)
+    if full_path.startswith(("assets/", "images/")) or "." in Path(full_path).name:
+        # Check workspace root static assets before 404
+        root_allowed = {
+            "index.html",
+            "styles.css",
+            "script.js",
+            "logo.png",
+            "logo.jpg",
+            "bg-forest.jpg",
+            "snake-frame.png",
+        }
+        if full_path in root_allowed and (BASE_DIR / full_path).is_file():
+            return FileResponse(BASE_DIR / full_path)
+        raise HTTPException(status_code=404, detail="Asset not found")
 
     # 3. React Router SPA fallback for client-side routes (/about, /blog, /mission-vision, /work, /location)
     dist_index = FRONTEND_DIST / "index.html"
     if dist_index.exists():
-        return FileResponse(dist_index, media_type="text/html")
+        return FileResponse(dist_index, media_type="text/html", headers=NO_CACHE_HTML_HEADERS)
 
     raise HTTPException(status_code=404, detail="File not found")
 
