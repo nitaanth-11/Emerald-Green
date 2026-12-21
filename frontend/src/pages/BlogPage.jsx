@@ -2,7 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ImageReveal } from '../components/ImageReveal';
 import { RevealBlock } from '../components/RevealBlock';
-import { GlossaryPopup, GlossaryRichText } from '../components/JournalFeatures';
+import { GlossaryPopup } from '../components/JournalFeatures';
+import { DriveBlogRenderer, PublicationSourceBar } from '../components/DriveBlogRenderer';
 import { getArticleGlossary } from '../data/journalKnowledge';
 import { useGlossaryPopover } from '../hooks/useGlossaryPopover';
 import { calculateReadingTime, formatDisplayDate } from '../utils/articleUtils';
@@ -15,11 +16,12 @@ const EDITORIAL_COVERS = [
   '/images/editorial-floodplain.jpg',
 ];
 
-function getArticleCover(index = 0) {
+function getArticleCover(article, index = 0) {
+  if (article?.cover_image) return article.cover_image;
   return EDITORIAL_COVERS[index % EDITORIAL_COVERS.length];
 }
 
-export function BlogPage({ blogState }) {
+export function BlogPage({ blogState, onOpenSource }) {
   const { featuredArticle, articles, pdfs, sheets, syncing, refreshArticles } = blogState;
   const [copied, setCopied] = useState(false);
   const {
@@ -42,20 +44,18 @@ export function BlogPage({ blogState }) {
   const featuredReading = calculateReadingTime(featuredArticle);
   const featuredDate = formatDisplayDate(featuredArticle?.published_date);
 
-  const articleParagraphs =
-    featuredArticle?.paragraphs && featuredArticle.paragraphs.length > 0
-      ? featuredArticle.paragraphs
-      : featuredArticle?.summary
-      ? [featuredArticle.summary]
-      : [];
-
-  const keyFinding = featuredArticle?.summary || articleParagraphs[0] || '';
+  const keyFinding =
+    featuredArticle?.summary ||
+    (Array.isArray(featuredArticle?.paragraphs) ? featuredArticle.paragraphs[0] : '') ||
+    '';
 
   const handleCopyCitation = () => {
     if (!featuredArticle) return;
     const citation = `${featuredArticle.author || 'Emerald Green Environment Trust'} (${
       featuredArticle.published_date || new Date().getFullYear()
-    }). "${featuredArticle.title}". Density & Land-Use Observatory.`;
+    }). "${featuredArticle.title}". Source: ${
+      featuredArticle.publication_source?.file_name || featuredArticle.file_name || 'Drive Archive'
+    }.`;
     if (navigator.clipboard) {
       navigator.clipboard.writeText(citation).then(() => {
         setCopied(true);
@@ -83,7 +83,7 @@ export function BlogPage({ blogState }) {
             <RevealBlock>
               <span className="journal-masthead-tag">
                 <span className="journal-masthead-dot" aria-hidden="true" />
-                <span>Emerald Green Journal</span>
+                <span>Emerald Green Journal • Live Drive Blog Renderer</span>
               </span>
             </RevealBlock>
             <RevealBlock delay={70}>
@@ -93,8 +93,9 @@ export function BlogPage({ blogState }) {
             </RevealBlock>
             <RevealBlock delay={140}>
               <p className="page-hero-lead">
-                Evidence-based reports tracking population density, concretization, and rapid
-                urbanization — synced live with public PDFs and Google Sheet datasets.
+                Any document, PDF, press clipping, slide deck, or dataset pushed to our Google
+                Drive renders automatically into a structured blog publication — with every PDF and
+                publication source opening directly on this page.
               </p>
             </RevealBlock>
           </div>
@@ -125,7 +126,7 @@ export function BlogPage({ blogState }) {
                   aria-label={`Read full article: ${featuredArticle.title}`}
                 >
                   <ImageReveal
-                    src={getArticleCover(0)}
+                    src={getArticleCover(featuredArticle, 0)}
                     alt={featuredArticle.title}
                     direction="up"
                     aspectRatio="16 / 11"
@@ -161,7 +162,7 @@ export function BlogPage({ blogState }) {
                   </div>
 
                   {keyFinding && (
-                    <div className="observatory-step key-finding-box" style={{ marginBottom: '1.5rem' }}>
+                    <div className="observatory-step key-finding-box" style={{ marginBottom: '1.25rem' }}>
                       <div className="step-label-row">
                         <span className="step-num">01</span>
                         <span className="step-title">Key Finding</span>
@@ -178,11 +179,20 @@ export function BlogPage({ blogState }) {
                       <span>Open Full Reading View</span>
                       <span aria-hidden="true">→</span>
                     </Link>
+                    {featuredArticle.publication_source && (
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-large"
+                        onClick={() => onOpenSource?.(featuredArticle.publication_source)}
+                      >
+                        <span>Inspect Publication Source</span>
+                      </button>
+                    )}
                   </div>
                 </RevealBlock>
               </div>
 
-              {/* Full Research Article Body + Open Evidence */}
+              {/* Full Research Article Body via Universal DriveBlogRenderer + Zero-Redirect Open Evidence */}
               <RevealBlock delay={100} className="blog-featured-reading">
                 <div className="observatory-step">
                   <div className="step-label-row">
@@ -190,76 +200,85 @@ export function BlogPage({ blogState }) {
                     <span className="step-title">Full Research Article</span>
                   </div>
                   <div className="featured-article-body editorial-prose">
-                    {articleParagraphs.map((para, i) => (
-                      <p key={i}>
-                        <GlossaryRichText
-                          text={para}
-                          glossary={featuredGlossary}
-                          claimedTerms={claimedGlossaryTerms}
-                          activeTermId={activeGlossary?.entry.id || null}
-                          onOpenTerm={handleOpenTerm}
-                          onScheduleHover={handleScheduleHover}
-                          onCancelHover={handleCancelHover}
-                        />
-                      </p>
-                    ))}
+                    <DriveBlogRenderer
+                      article={featuredArticle}
+                      glossary={featuredGlossary}
+                      claimedTerms={claimedGlossaryTerms}
+                      activeTermId={activeGlossary?.entry.id || null}
+                      onOpenTerm={handleOpenTerm}
+                      onScheduleHover={handleScheduleHover}
+                      onCancelHover={handleCancelHover}
+                      onOpenSource={onOpenSource}
+                    />
                   </div>
                 </div>
 
                 <div
                   className="observatory-step open-evidence-box"
-                  aria-label="Open Evidence and Public Sources"
+                  aria-label="Source of Publication and Open Evidence"
                   style={{ marginBottom: 0 }}
                 >
                   <div className="evidence-head">
                     <div className="step-label-row">
                       <span className="step-num">03</span>
-                      <span className="step-title">Open Evidence — Public PDF &amp; Sheets</span>
+                      <span className="step-title">
+                        Source of Publication — Opens Directly on Page
+                      </span>
                     </div>
                     <button type="button" className="btn btn-cite" onClick={handleCopyCitation}>
                       {copied ? 'Citation Copied ✓' : 'Copy Public Citation'}
                     </button>
                   </div>
 
-                  <div className="sources-chip-row">
+                  <PublicationSourceBar article={featuredArticle} onOpenSource={onOpenSource} />
+
+                  <div className="sources-chip-row" style={{ marginTop: '0.85rem' }}>
                     {pdfs.map((pdf) => (
-                      <a
+                      <button
                         key={pdf.id}
-                        href={pdf.view_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="source-chip"
+                        type="button"
+                        className="source-chip inui-source-chip"
+                        onClick={() => onOpenSource?.(pdf)}
                       >
-                        <span>PDF Report • {pdf.name}</span>
-                        <span aria-hidden="true">↗</span>
-                      </a>
+                        <span>
+                          Open PDF on Page • {pdf.name}
+                          {pdf.page_count ? ` (${pdf.page_count} pp)` : ''}
+                        </span>
+                        <span aria-hidden="true">◉</span>
+                      </button>
                     ))}
                     {sheets.map((sheet) => (
-                      <a
+                      <button
                         key={sheet.id}
-                        href={sheet.view_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="source-chip chip-slate"
+                        type="button"
+                        className="source-chip chip-slate inui-source-chip"
+                        onClick={() => onOpenSource?.(sheet)}
                       >
-                        <span>Dataset Sheet • {sheet.name}</span>
-                        <span aria-hidden="true">↗</span>
-                      </a>
+                        <span>
+                          Open Dataset on Page • {sheet.name}
+                          {sheet.total_rows ? ` (${sheet.total_rows} rows)` : ''}
+                        </span>
+                        <span aria-hidden="true">◉</span>
+                      </button>
                     ))}
                   </div>
 
                   {sheetWithPreview && (
                     <div className="sheet-preview-box">
                       <div className="sheet-preview-head">
-                        <h4>Live Data Sheet Preview: {sheetWithPreview.name}</h4>
-                        <a
-                          href={sheetWithPreview.view_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-link"
+                        <h4>
+                          Live Data Sheet Preview: {sheetWithPreview.name}
+                          {sheetWithPreview.total_rows
+                            ? ` (${sheetWithPreview.total_rows} total records)`
+                            : ''}
+                        </h4>
+                        <button
+                          type="button"
+                          className="btn btn-cite"
+                          onClick={() => onOpenSource?.(sheetWithPreview)}
                         >
-                          Open Full Sheet ↗
-                        </a>
+                          Open Full Searchable Table Here →
+                        </button>
                       </div>
                       <div className="sheet-table-scroll">
                         <table className="sheet-table">
@@ -290,14 +309,14 @@ export function BlogPage({ blogState }) {
         </section>
       )}
 
-      {/* Additional Synced Articles Editorial Grid */}
+      {/* Additional Synced Drive Publications Grid */}
       {otherArticles.length > 0 && (
         <section className="content-band content-band--elevated">
           <div className="full-width-inner">
             <RevealBlock>
               <div className="blog-grid-header">
-                <span className="eyebrow">Observatory Archive</span>
-                <h2 className="section-title">More Published Observatory Reports</h2>
+                <span className="eyebrow">Observatory Archive • Synced From Drive</span>
+                <h2 className="section-title">More Published Observatory Reports &amp; PDFs</h2>
               </div>
             </RevealBlock>
 
@@ -311,7 +330,7 @@ export function BlogPage({ blogState }) {
                       aria-label={`Read ${art.title}`}
                     >
                       <img
-                        src={getArticleCover(idx + 1)}
+                        src={getArticleCover(art, idx + 1)}
                         alt={art.title}
                         className="editorial-article-img"
                         loading="lazy"
@@ -322,7 +341,7 @@ export function BlogPage({ blogState }) {
 
                     <div className="editorial-article-body">
                       <div className="editorial-article-meta">
-                        <span>{art.published_date}</span>
+                        <span>{formatDisplayDate(art.published_date)}</span>
                         {art.read_time && (
                           <>
                             <span aria-hidden="true">•</span>
@@ -337,41 +356,43 @@ export function BlogPage({ blogState }) {
 
                       <p className="editorial-article-excerpt">{art.summary}</p>
 
-                      {(art.pdf_url || art.sheet_url) && (
-                        <div className="blog-card-sources">
-                          {art.pdf_url && (
-                            <a
-                              href={art.pdf_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="mini-source"
-                            >
-                              PDF Source ↗
-                            </a>
-                          )}
-                          {art.sheet_url && (
-                            <a
-                              href={art.sheet_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="mini-source"
-                            >
-                              Sheet Source ↗
-                            </a>
-                          )}
-                        </div>
-                      )}
+                      {/* Clickable Source of Publication directly on Card (opens on UI page!) */}
+                      <PublicationSourceBar article={art} onOpenSource={onOpenSource} compact />
 
-                      <div className="editorial-article-footer">
+                      <div className="editorial-article-footer editorial-article-footer--split">
                         <Link
                           to={`/blog/${encodeURIComponent(art.id)}`}
                           className="editorial-read-link"
                         >
-                          <span>Read Full Report</span>
+                          <span>Read Full Blog Entry</span>
                           <span className="arrow-glyph" aria-hidden="true">
                             →
                           </span>
                         </Link>
+                        {art.content_kind === 'pdf_scan' || art.content_kind === 'pdf_article' ? (
+                          <button
+                            type="button"
+                            className="mini-source mini-source-btn"
+                            onClick={() =>
+                              onOpenSource?.(
+                                art.publication_source || {
+                                  id: art.id,
+                                  name: art.title,
+                                  file_name: art.file_name,
+                                  kind: 'pdf',
+                                  mime_type: 'application/pdf',
+                                  publisher: art.author,
+                                  published_date: art.published_date,
+                                  page_count: art.page_count,
+                                  view_url: `/api/source/view/${art.id}`,
+                                  download_url: `/api/source/download/${art.id}`,
+                                }
+                              )
+                            }
+                          >
+                            Open PDF Here ◉
+                          </button>
+                        ) : null}
                       </div>
                     </div>
                   </article>

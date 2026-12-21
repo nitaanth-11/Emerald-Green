@@ -1,42 +1,51 @@
 """
 Python Backend for Emerald Green Environment Trust
-- Serves the website frontend (index.html, styles.css, script.js, logo.png)
-- Live Google Drive integration (/api/articles) with zero-stale-cache sync
-- Instant Server-Sent Events (/api/articles/stream) that push updates to the
-  browser as soon as a new article, PDF, or Sheet is uploaded to Google Drive
-- Public PDF & Google Sheet source viewer/download routes
+- Serves the website frontend (React SPA in frontend/dist)
+- Live Google Drive Blog sync (/api/articles + SSE /api/articles/stream)
+- Live Google Drive Work Photos sync (/api/work-photos + SSE /api/work-photos/stream)
+- Zero-redirect In-UI Media, PDF (raw + PyMuPDF page renderer), Sheet, and Document APIs
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
-import mimetypes
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any, Dict, Set
 
-import requests
 import uvicorn
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from drive_sync import BASE_DIR, DEFAULT_FOLDER_ID, HTTP_HEADERS, DriveSyncService
+from drive_sync import (
+    BASE_DIR,
+    DEFAULT_FOLDER_ID,
+    WORK_PHOTOS_FOLDER_ID,
+    DriveSyncService,
+    WorkPhotosSyncService,
+)
 
 POLL_INTERVAL_SECONDS = max(2, int(os.getenv("DRIVE_POLL_INTERVAL", "5")))
 
 sync_service = DriveSyncService(folder_id=DEFAULT_FOLDER_ID)
+photos_service = WorkPhotosSyncService(folder_id=WORK_PHOTOS_FOLDER_ID)
+
 latest_payload: Dict[str, Any] = {}
+latest_photos_payload: Dict[str, Any] = {}
+
 subscribers: Set[asyncio.Queue[str]] = set()
+photo_subscribers: Set[asyncio.Queue[str]] = set()
+
 _sync_lock = asyncio.Lock()
+_photos_lock = asyncio.Lock()
 
 
 async def perform_sync(force: bool = False) -> Dict[str, Any]:
-    """Run Drive sync in a worker thread and broadcast SSE updates if anything changed."""
+    """Run Drive blog sync in a worker thread and broadcast SSE updates if anything changed."""
     global latest_payload
     async with _sync_lock:
         if force or not latest_payload:
@@ -44,28 +53,46 @@ async def perform_sync(force: bool = False) -> Dict[str, Any]:
             payload = await asyncio.to_thread(sync_service.sync)
             latest_payload = payload
             if prev_fp and payload.get("fingerprint") != prev_fp:
-                await broadcast_update(payload)
+                await _broadcast(subscribers, payload)
             return payload
         return latest_payload
 
 
-async def broadcast_update(payload: Dict[str, Any]) -> None:
+async def perform_photos_sync(force: bool = False) -> Dict[str, Any]:
+    """Run Work Photos Drive sync in a worker thread and broadcast SSE updates if anything changed."""
+    global latest_photos_payload
+    async with _photos_lock:
+        if force or not latest_photos_payload:
+            prev_fp = latest_photos_payload.get("fingerprint") if latest_photos_payload else None
+            payload = await asyncio.to_thread(photos_service.sync)
+            latest_photos_payload = payload
+            if prev_fp and payload.get("fingerprint") != prev_fp:
+                await _broadcast(photo_subscribers, payload)
+            return payload
+        return latest_photos_payload
+
+
+async def _broadcast(queues: Set[asyncio.Queue[str]], payload: Dict[str, Any]) -> None:
     data = json.dumps(payload)
     dead: list[asyncio.Queue[str]] = []
-    for q in subscribers:
+    for q in queues:
         try:
             q.put_nowait(data)
         except Exception:
             dead.append(q)
     for q in dead:
-        subscribers.discard(q)
+        queues.discard(q)
 
 
 async def drive_watcher_loop() -> None:
-    """Continuously watches the Google Drive folder so new uploads reflect instantly."""
+    """Continuously watches both Google Drive folders so new uploads reflect live."""
     while True:
         try:
-            await perform_sync(force=True)
+            await asyncio.gather(
+                perform_sync(force=True),
+                perform_photos_sync(force=True),
+                return_exceptions=True,
+            )
         except Exception:
             pass
         await asyncio.sleep(POLL_INTERVAL_SECONDS)
@@ -86,7 +113,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Emerald Green Environment Trust API",
-    version="1.0.0",
+    version="2.0.0",
     lifespan=lifespan,
 )
 
@@ -98,16 +125,25 @@ app.add_middleware(
 )
 
 
+# ----------------------------------------------------------------------
+# Health & Live Sync APIs (Articles + Work Photos)
+# ----------------------------------------------------------------------
 @app.get("/api/health")
 async def health() -> JSONResponse:
-    payload = await perform_sync(force=False)
+    articles_payload, photos_payload = await asyncio.gather(
+        perform_sync(force=False),
+        perform_photos_sync(force=False),
+    )
     return JSONResponse(
         {
             "status": "ok",
-            "drive_folder_id": payload.get("drive_folder_id"),
-            "drive_status": payload.get("drive_status"),
-            "article_count": len(payload.get("articles", [])),
-            "synced_at": payload.get("synced_at"),
+            "drive_folder_id": articles_payload.get("drive_folder_id"),
+            "drive_status": articles_payload.get("drive_status"),
+            "article_count": len(articles_payload.get("articles", [])),
+            "work_photos_folder_id": photos_payload.get("folder_id"),
+            "work_photos_status": photos_payload.get("drive_status"),
+            "work_photo_count": photos_payload.get("count", 0),
+            "synced_at": articles_payload.get("synced_at"),
         },
         headers={"Cache-Control": "no-store"},
     )
@@ -115,17 +151,14 @@ async def health() -> JSONResponse:
 
 @app.get("/api/articles")
 async def get_articles(refresh: int = Query(default=1, ge=0, le=1)) -> JSONResponse:
-    """
-    Fetch articles immediately from Google Drive.
-    Defaults to refresh=1 so every call reflects newly uploaded Drive files right away.
-    """
+    """Fetch articles immediately from Google Drive (and local mirror)."""
     payload = await perform_sync(force=bool(refresh))
     return JSONResponse(payload, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/articles/stream")
 async def stream_articles(request: Request) -> StreamingResponse:
-    """Server-Sent Events stream for instant browser updates when Drive changes."""
+    """Server-Sent Events stream for instant browser updates when Drive articles change."""
     queue: asyncio.Queue[str] = asyncio.Queue()
     subscribers.add(queue)
 
@@ -156,14 +189,204 @@ async def stream_articles(request: Request) -> StreamingResponse:
     )
 
 
+@app.get("/api/work-photos")
+async def get_work_photos(refresh: int = Query(default=1, ge=0, le=1)) -> JSONResponse:
+    """Fetch work pictures from the Google Drive folder (and local mirror)."""
+    payload = await perform_photos_sync(force=bool(refresh))
+    return JSONResponse(payload, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/work-photos/stream")
+async def stream_work_photos(request: Request) -> StreamingResponse:
+    """Server-Sent Events stream for instant Work Gallery updates when Drive photos change."""
+    queue: asyncio.Queue[str] = asyncio.Queue()
+    photo_subscribers.add(queue)
+
+    async def event_generator():
+        try:
+            initial = await perform_photos_sync(force=False)
+            yield f"event: photos_updated\ndata: {json.dumps(initial)}\n\n"
+
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    data = await asyncio.wait_for(queue.get(), timeout=15.0)
+                    yield f"event: photos_updated\ndata: {data}\n\n"
+                except asyncio.TimeoutError:
+                    yield ": heartbeat\n\n"
+        finally:
+            photo_subscribers.discard(queue)
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
 @app.post("/api/webhook/drive")
 async def drive_webhook() -> JSONResponse:
     """Optional Google Drive Push Notification webhook for sub-second sync."""
-    payload = await perform_sync(force=True)
-    await broadcast_update(payload)
-    return JSONResponse({"synced": True, "synced_at": payload.get("synced_at")})
+    articles_payload, photos_payload = await asyncio.gather(
+        perform_sync(force=True),
+        perform_photos_sync(force=True),
+    )
+    await asyncio.gather(
+        _broadcast(subscribers, articles_payload),
+        _broadcast(photo_subscribers, photos_payload),
+    )
+    return JSONResponse(
+        {
+            "synced": True,
+            "synced_at": articles_payload.get("synced_at"),
+            "article_count": len(articles_payload.get("articles", [])),
+            "photo_count": photos_payload.get("count", 0),
+        }
+    )
 
 
+# ----------------------------------------------------------------------
+# Zero-Redirect Media & In-UI Source Viewer Endpoints
+# ----------------------------------------------------------------------
+@app.get("/api/media/{file_id}")
+async def serve_work_media(file_id: str) -> Response:
+    """Stream work gallery photo bytes directly inline without ever redirecting to Drive."""
+    await perform_photos_sync(force=False)
+    res = await asyncio.to_thread(photos_service.get_media_bytes, file_id)
+    if not res:
+        # Also allow serving image files from the articles folder
+        await perform_sync(force=False)
+        res = await asyncio.to_thread(sync_service.get_source_bytes, file_id, False)
+    if not res:
+        raise HTTPException(status_code=404, detail="Media file not found")
+    raw, mime, name = res
+    return Response(
+        content=raw,
+        media_type=mime,
+        headers={
+            "Content-Disposition": f'inline; filename="{name}"',
+            "Cache-Control": "public, max-age=3600",
+        },
+    )
+
+
+@app.get("/api/source/view/{file_id}")
+async def view_source(file_id: str, as_pdf: int = Query(default=0, ge=0, le=1)) -> Response:
+    """
+    Stream a PDF, document, or media file directly INLINE in the browser.
+    NEVER redirects to Google Drive.
+    """
+    await perform_sync(force=False)
+    res = await asyncio.to_thread(sync_service.get_source_bytes, file_id, bool(as_pdf))
+    if not res:
+        raise HTTPException(
+            status_code=404,
+            detail="Source file is not accessible locally or from Google Drive right now.",
+        )
+    raw, mime, name = res
+    return Response(
+        content=raw,
+        media_type=mime,
+        headers={
+            "Content-Disposition": f'inline; filename="{name}"',
+            "Cache-Control": "public, max-age=600",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@app.get("/api/source/pdf-info/{file_id}")
+async def get_pdf_info(file_id: str) -> JSONResponse:
+    """Return page count, dimensions, and metadata for the zero-redirect in-UI PDF viewer."""
+    await perform_sync(force=False)
+    info = await asyncio.to_thread(sync_service.get_pdf_info, file_id)
+    if not info:
+        raise HTTPException(status_code=404, detail="PDF preview not available for this source")
+    return JSONResponse(info, headers={"Cache-Control": "public, max-age=600"})
+
+
+@app.get("/api/source/pdf-page/{file_id}/{page_num}")
+async def render_pdf_page(
+    file_id: str,
+    page_num: int,
+    scale: float = Query(default=1.65, ge=0.5, le=2.8),
+) -> Response:
+    """Render a single PDF page directly to a crisp JPEG image for universal in-UI viewing."""
+    await perform_sync(force=False)
+    img_bytes = await asyncio.to_thread(
+        sync_service.render_pdf_page_image, file_id, page_num, scale
+    )
+    if not img_bytes:
+        raise HTTPException(status_code=404, detail="PDF page not found")
+    return Response(
+        content=img_bytes,
+        media_type="image/jpeg",
+        headers={
+            "Content-Disposition": f'inline; filename="{file_id}_page_{page_num}.jpg"',
+            "Cache-Control": "public, max-age=3600",
+        },
+    )
+
+
+@app.get("/api/source/sheet/{file_id}")
+async def get_sheet_source(file_id: str) -> JSONResponse:
+    """Return full structured spreadsheet rows for interactive in-UI table viewing."""
+    await perform_sync(force=False)
+    data = await asyncio.to_thread(sync_service.get_sheet_data, file_id)
+    if not data:
+        raise HTTPException(status_code=404, detail="Spreadsheet dataset not found")
+    return JSONResponse(data, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/source/document/{file_id}")
+async def get_document_source(file_id: str) -> JSONResponse:
+    """Return structured document blocks and publication source metadata for in-UI viewing."""
+    payload = await perform_sync(force=False)
+    for art in payload.get("articles", []):
+        if art.get("id") == file_id:
+            return JSONResponse(
+                {
+                    "id": art["id"],
+                    "title": art["title"],
+                    "subtitle": art.get("subtitle", ""),
+                    "author": art.get("author", ""),
+                    "published_date": art.get("published_date", ""),
+                    "file_name": art.get("file_name", ""),
+                    "mime_type": art.get("mime_type", ""),
+                    "content_kind": art.get("content_kind", "document"),
+                    "blocks": art.get("blocks", []),
+                    "paragraphs": art.get("paragraphs", []),
+                    "publication_source": art.get("publication_source"),
+                    "publication_sources": art.get("publication_sources", []),
+                },
+                headers={"Cache-Control": "no-store"},
+            )
+    raise HTTPException(status_code=404, detail="Document source not found")
+
+
+@app.get("/api/source/download/{file_id}")
+async def download_source(file_id: str) -> Response:
+    """Download a PDF, document, or spreadsheet source directly."""
+    await perform_sync(force=False)
+    res = await asyncio.to_thread(sync_service.get_source_bytes, file_id, False)
+    if not res:
+        raise HTTPException(status_code=404, detail="Source file not found")
+    raw, mime, name = res
+    return Response(
+        content=raw,
+        media_type=mime or "application/octet-stream",
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )
+
+
+# ----------------------------------------------------------------------
+# Ward Watch Civic Action Form Endpoint
+# ----------------------------------------------------------------------
 class WardActionSubmission(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)
     email: str = Field(..., min_length=5, max_length=160)
@@ -202,76 +425,6 @@ async def submit_ward_action(entry: WardActionSubmission) -> JSONResponse:
             "submitted_at": record["submitted_at"],
         }
     )
-
-
-def _get_drive_token() -> str | None:
-    sa_path = sync_service._service_account_path()
-    if sa_path:
-        return sync_service._get_service_account_token(sa_path)
-    return None
-
-
-@app.get("/api/source/view/{file_id}")
-async def view_source(file_id: str):
-    """Stream a PDF/file inline in the browser or redirect to Google Drive view."""
-    if file_id.startswith("local-"):
-        local_path = sync_service.resolve_local_file(file_id)
-        if not local_path:
-            raise HTTPException(status_code=404, detail="Source file not found")
-        mime, _ = mimetypes.guess_type(local_path.name)
-        return FileResponse(
-            local_path,
-            media_type=mime or "application/octet-stream",
-            headers={"Content-Disposition": f'inline; filename="{local_path.name}"'},
-        )
-
-    token = _get_drive_token()
-    if token:
-        r = await asyncio.to_thread(
-            requests.get,
-            f"https://www.googleapis.com/drive/v3/files/{file_id}",
-            headers={**HTTP_HEADERS, "Authorization": f"Bearer {token}"},
-            params={"alt": "media"},
-            timeout=25,
-        )
-        if r.ok:
-            ctype = r.headers.get("Content-Type", "application/pdf")
-            return Response(
-                content=r.content,
-                media_type=ctype,
-                headers={"Content-Disposition": "inline"},
-            )
-
-    return RedirectResponse(url=f"https://drive.google.com/file/d/{file_id}/view")
-
-
-@app.get("/api/source/download/{file_id}")
-async def download_source(file_id: str):
-    """Download a PDF or spreadsheet source directly."""
-    if file_id.startswith("local-"):
-        local_path = sync_service.resolve_local_file(file_id)
-        if not local_path:
-            raise HTTPException(status_code=404, detail="Source file not found")
-        return FileResponse(local_path, filename=local_path.name)
-
-    token = _get_drive_token()
-    if token:
-        r = await asyncio.to_thread(
-            requests.get,
-            f"https://www.googleapis.com/drive/v3/files/{file_id}",
-            headers={**HTTP_HEADERS, "Authorization": f"Bearer {token}"},
-            params={"alt": "media"},
-            timeout=25,
-        )
-        if r.ok:
-            ctype = r.headers.get("Content-Type", "application/octet-stream")
-            return Response(
-                content=r.content,
-                media_type=ctype,
-                headers={"Content-Disposition": f'attachment; filename="{file_id}"'},
-            )
-
-    return RedirectResponse(url=f"https://drive.google.com/uc?export=download&id={file_id}")
 
 
 # ----------------------------------------------------------------------
@@ -321,5 +474,6 @@ async def serve_spa_or_asset(full_path: str) -> FileResponse:
 
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", "8000"))
-    uvicorn.run("server:app", host="0.0.0.0", port=port, reload=False)
+    host = os.getenv("HOST", "127.0.0.1")
+    port = int(os.getenv("PORT", "8080"))
+    uvicorn.run("server:app", host=host, port=port, reload=False)

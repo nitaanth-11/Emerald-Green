@@ -14,13 +14,12 @@ import {
 import { useSmoothScroll } from '../context/SmoothScrollContext';
 
 /**
- * Phase 1 Redesigned Homepage:
+ * Homepage:
  * - Cinematic environmental hero with staggered entrance and parallax
  * - Overlapping editorial section bands with controlled rounded transitions
- * - Scroll-triggered clip-path image reveals
- * - 100% of existing organization copy, live Drive sync, slider, form, and map preserved
+ * - Live Drive-to-Blog Observatory + Zero-Redirect Source Viewer + Live Drive Work Photo Gallery
  */
-export function HomePage({ blogState }) {
+export function HomePage({ blogState, workPhotosState, onOpenSource }) {
   const { featuredArticle, articles, pdfs, sheets, syncing, refreshArticles } = blogState;
   const { scrollTo } = useSmoothScroll();
 
@@ -119,7 +118,7 @@ export function HomePage({ blogState }) {
                     <span className="metric-tag">Observatory Standard</span>
                     <span className="metric-value">100% Open</span>
                     <span className="metric-desc">
-                      Public PDF reports &amp; Google Sheet datasets for verification
+                      On-page PDF reports &amp; Google Sheet datasets for verification
                     </span>
                   </div>
                 </div>
@@ -143,8 +142,9 @@ export function HomePage({ blogState }) {
                       </Link>
                     </h3>
                     <p className="spotlight-meta">
-                      {featuredArticle.category} • Open the full editorial report with public PDF
-                      and Google Sheets evidence.
+                      {featuredArticle.category} •{' '}
+                      {featuredArticle.publication_source?.publisher || featuredArticle.author} •
+                      Inspect the publication source, PDF report, and data sheet right on this page.
                     </p>
                   </div>
                   <div className="spotlight-actions">
@@ -154,6 +154,15 @@ export function HomePage({ blogState }) {
                     >
                       <span>Read Full Article →</span>
                     </Link>
+                    {featuredArticle.publication_source && (
+                      <button
+                        type="button"
+                        className="btn btn-outline"
+                        onClick={() => onOpenSource?.(featuredArticle.publication_source)}
+                      >
+                        <span>View Source Here</span>
+                      </button>
+                    )}
                     <Link to="/blog" className="btn btn-outline">
                       <span>All Blog Articles</span>
                     </Link>
@@ -174,6 +183,7 @@ export function HomePage({ blogState }) {
           sheets={sheets}
           syncing={syncing}
           onRefresh={refreshArticles}
+          onOpenSource={onOpenSource}
         />
       </div>
 
@@ -209,7 +219,7 @@ export function HomePage({ blogState }) {
 
       {/* 05. Overlapping Work & Civic Action Band */}
       <div className="home-band home-band--work">
-        <WorkSection />
+        <WorkSection workPhotosState={workPhotosState} />
       </div>
 
       {/* 06. Overlapping Location & Contact Band */}

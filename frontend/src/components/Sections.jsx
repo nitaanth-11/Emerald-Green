@@ -6,7 +6,9 @@ import { useSmoothScroll } from '../context/SmoothScrollContext';
 import { SectionSubheading } from './SectionSubheading';
 import { UrbanComparisonSlider } from './UrbanComparisonSlider';
 import { HorizontalStory } from './HorizontalStory';
-import { GlossaryPopup, GlossaryRichText } from './JournalFeatures';
+import { GlossaryPopup } from './JournalFeatures';
+import { DriveBlogRenderer, PublicationSourceBar } from './DriveBlogRenderer';
+import { WorkGallery } from './WorkGallery';
 import { getArticleGlossary } from '../data/journalKnowledge';
 import { WORK_PROJECTS } from '../data/projects';
 
@@ -150,6 +152,7 @@ export function BlogSection({
   sheets,
   syncing,
   onRefresh,
+  onOpenSource,
   isStandalone = false,
 }) {
   const sectionRef = useRef(null);
@@ -247,65 +250,68 @@ export function BlogSection({
               </div>
             )}
 
-            {/* PART 2: Full Written Research Article */}
+            {/* PART 2: Full Written Research Article via Universal DriveBlogRenderer */}
             <div className="observatory-step">
               <div className="step-label-row">
                 <span className="step-num">02</span>
                 <span className="step-title">Full Research Article</span>
               </div>
               <div className="featured-article-body">
-                {articleParagraphs.map((para, i) => (
-                  <p key={i}>
-                    <GlossaryRichText
-                      text={para}
-                      glossary={featuredGlossary}
-                      claimedTerms={claimedGlossaryTerms}
-                      activeTermId={activeGlossary?.entry.id || null}
-                      onOpenTerm={handleOpenTerm}
-                      onScheduleHover={handleScheduleHover}
-                      onCancelHover={handleCancelHover}
-                    />
-                  </p>
-                ))}
+                <DriveBlogRenderer
+                  article={featuredArticle}
+                  glossary={featuredGlossary}
+                  claimedTerms={claimedGlossaryTerms}
+                  activeTermId={activeGlossary?.entry.id || null}
+                  onOpenTerm={handleOpenTerm}
+                  onScheduleHover={handleScheduleHover}
+                  onCancelHover={handleCancelHover}
+                  onOpenSource={onOpenSource}
+                />
               </div>
             </div>
 
-            {/* PART 3: Open Evidence (PDF Reports + Google Sheets + Citation) */}
-            <div className="observatory-step open-evidence-box" aria-label="Open Evidence and Public Sources">
+            {/* PART 3: Open Evidence (Zero-Redirect On-Page PDFs + Google Sheets + Citation) */}
+            <div className="observatory-step open-evidence-box" aria-label="Source of Publication and Open Evidence">
               <div className="evidence-head">
                 <div className="step-label-row">
                   <span className="step-num">03</span>
-                  <span className="step-title">Open Evidence — Public PDF &amp; Sheets</span>
+                  <span className="step-title">Source of Publication — Opens on This Page</span>
                 </div>
                 <button type="button" className="btn btn-cite" onClick={handleCopyCitation}>
                   {copied ? 'Citation Copied ✓' : 'Copy Public Citation'}
                 </button>
               </div>
 
-              <div className="sources-chip-row">
+              <PublicationSourceBar article={featuredArticle} onOpenSource={onOpenSource} />
+
+              <div className="sources-chip-row" style={{ marginTop: '0.8rem' }}>
                 {pdfs.map((pdf) => (
-                  <a
+                  <button
                     key={pdf.id}
-                    href={pdf.view_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="source-chip"
+                    type="button"
+                    className="source-chip inui-source-chip"
+                    onClick={() => onOpenSource?.(pdf)}
                   >
-                    <span>PDF Report • {pdf.name}</span>
-                    <span aria-hidden="true">↗</span>
-                  </a>
+                    <span>
+                      Open PDF Here • {pdf.name}
+                      {pdf.page_count ? ` (${pdf.page_count} pp)` : ''}
+                    </span>
+                    <span aria-hidden="true">◉</span>
+                  </button>
                 ))}
                 {sheets.map((sheet) => (
-                  <a
+                  <button
                     key={sheet.id}
-                    href={sheet.view_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="source-chip chip-slate"
+                    type="button"
+                    className="source-chip chip-slate inui-source-chip"
+                    onClick={() => onOpenSource?.(sheet)}
                   >
-                    <span>Dataset Sheet • {sheet.name}</span>
-                    <span aria-hidden="true">↗</span>
-                  </a>
+                    <span>
+                      Open Dataset Here • {sheet.name}
+                      {sheet.total_rows ? ` (${sheet.total_rows} rows)` : ''}
+                    </span>
+                    <span aria-hidden="true">◉</span>
+                  </button>
                 ))}
               </div>
 
@@ -313,14 +319,13 @@ export function BlogSection({
                 <div className="sheet-preview-box">
                   <div className="sheet-preview-head">
                     <h4>Live Data Sheet Preview: {sheetWithPreview.name}</h4>
-                    <a
-                      href={sheetWithPreview.view_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-link"
+                    <button
+                      type="button"
+                      className="btn btn-cite"
+                      onClick={() => onOpenSource?.(sheetWithPreview)}
                     >
-                      Open Full Sheet ↗
-                    </a>
+                      Open Full Searchable Table Here →
+                    </button>
                   </div>
                   <div className="sheet-table-scroll">
                     <table className="sheet-table">
@@ -360,7 +365,7 @@ export function BlogSection({
         {/* Additional Synced Articles Grid */}
         {otherArticles.length > 0 && (
           <div className="more-articles-block">
-            <h3 className="more-articles-heading">More Published Observatory Reports</h3>
+            <h3 className="more-articles-heading">More Published Observatory Reports &amp; PDFs</h3>
             <div className="blog-grid">
               {otherArticles.map((art) => (
                 <article key={art.id} className="blog-card glass-panel">
@@ -370,32 +375,20 @@ export function BlogSection({
                   </div>
                   <h4 className="blog-card-title">{art.title}</h4>
                   <p className="blog-card-excerpt">{art.summary}</p>
-                  <div className="blog-card-sources">
-                    {art.pdf_url && (
-                      <a
-                        href={art.pdf_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mini-source"
-                      >
-                        PDF Source ↗
-                      </a>
-                    )}
-                    {art.sheet_url && (
-                      <a
-                        href={art.sheet_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mini-source"
-                      >
-                        Sheet Source ↗
-                      </a>
-                    )}
-                  </div>
-                  <div className="blog-card-footer">
+                  <PublicationSourceBar article={art} onOpenSource={onOpenSource} compact />
+                  <div className="blog-card-footer blog-card-footer--split">
                     <Link to={`/blog/${encodeURIComponent(art.id)}`} className="text-link">
                       Read Full Report →
                     </Link>
+                    {art.publication_source && (
+                      <button
+                        type="button"
+                        className="mini-source mini-source-btn"
+                        onClick={() => onOpenSource?.(art.publication_source)}
+                      >
+                        Open Source Here ◉
+                      </button>
+                    )}
                   </div>
                 </article>
               ))}
@@ -479,7 +472,7 @@ export function MissionVisionSection({ isStandalone = false }) {
 /* ==========================================================================
    4. OUR WORK SECTION (Scroll-Driven Horizontal Storytelling + Ward Watch)
    ========================================================================== */
-export function WorkSection({ isStandalone = false }) {
+export function WorkSection({ isStandalone = false, workPhotosState }) {
   // Ward Watch / Report Concretization Form State
   const [formState, setFormState] = useState({
     name: '',
@@ -531,6 +524,17 @@ export function WorkSection({ isStandalone = false }) {
         slides={WORK_PROJECTS}
         className="hstory-work"
       />
+
+      {!isStandalone && workPhotosState && (
+        <div className="home-work-gallery-wrap">
+          <WorkGallery workPhotosState={workPhotosState} compact />
+          <div className="full-width-inner home-work-gallery-cta">
+            <Link to="/work" className="btn btn-outline btn-large">
+              <span>View All Field Photographs on Our Work Page →</span>
+            </Link>
+          </div>
+        </div>
+      )}
 
       <section className="section section-work-action">
         <div className="full-width-inner">

@@ -4,9 +4,10 @@ import { WORK_PROJECTS } from '../data/projects';
 import { ProjectModal } from '../components/ProjectModal';
 import { RevealBlock } from '../components/RevealBlock';
 import { WorkSection } from '../components/Sections';
+import { WorkGallery } from '../components/WorkGallery';
 import { useSmoothScroll } from '../context/SmoothScrollContext';
 
-export function WorkPage() {
+export function WorkPage({ workPhotosState }) {
   const [selectedProject, setSelectedProject] = useState(null);
   const { scrollTo } = useSmoothScroll();
 
@@ -39,16 +40,31 @@ export function WorkPage() {
           </RevealBlock>
           <RevealBlock delay={140}>
             <p className="page-hero-lead">
-              Select any initiative below to inspect its focus areas in detail, or scroll further
-              to browse the field carousel and join the Ward Watch network.
+              Explore live field photography synced directly from our Google Drive archive, inspect
+              each environmental intervention below, or join the Ward Watch civic network.
             </p>
           </RevealBlock>
         </div>
       </section>
 
+      {/* Live Google Drive Field Photography Gallery */}
+      <div className="content-band content-band--primary work-gallery-band">
+        <WorkGallery workPhotosState={workPhotosState} />
+      </div>
+
       {/* Interactive Project Cards Grid */}
-      <section className="content-band content-band--primary work-cards-band" aria-label="Interactive Project Directory">
+      <section
+        className="content-band content-band--elevated work-cards-band"
+        aria-label="Interactive Project Directory"
+      >
         <div className="full-width-inner">
+          <RevealBlock>
+            <div className="blog-grid-header">
+              <span className="eyebrow">Core Focus Areas</span>
+              <h2 className="section-title">Active Interventions &amp; Audits</h2>
+            </div>
+          </RevealBlock>
+
           <div className="work-interactive-grid">
             {WORK_PROJECTS.map((project, idx) => (
               <RevealBlock key={project.id} delay={idx * 55}>
@@ -99,9 +115,9 @@ export function WorkPage() {
         </div>
       </section>
 
-      {/* Preserved WorkSection: Touch-Scrollable Carousel + Ward Watch Civic Action Form */}
-      <div className="content-band content-band--elevated">
-        <WorkSection isStandalone />
+      {/* Preserved WorkSection: Horizontal Storytelling + Ward Watch Civic Action Form */}
+      <div className="content-band content-band--primary">
+        <WorkSection isStandalone workPhotosState={workPhotosState} />
       </div>
 
       {/* Immersive Project Popup Modal */}
