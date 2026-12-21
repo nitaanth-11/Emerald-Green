@@ -178,13 +178,37 @@ class DriveBaseClient:
                     continue
         return None
 
-    def _get_service_account_token(self, sa_path: Path) -> Optional[str]:
+    def _service_account_dict(self) -> Optional[Dict[str, Any]]:
+        """Load Service Account JSON from GOOGLE_SERVICE_ACCOUNT_JSON env var (raw or base64) or local file."""
+        raw_env = os.getenv("GOOGLE_SERVICE_ACCOUNT_JSON", "").strip()
+        if raw_env:
+            try:
+                if raw_env.startswith("{"):
+                    data = json.loads(raw_env)
+                else:
+                    decoded = base64.b64decode(raw_env).decode("utf-8")
+                    data = json.loads(decoded)
+                if data.get("type") == "service_account" and "private_key" in data:
+                    return data
+            except Exception:
+                pass
+
+        sa_path = self._service_account_path()
+        if sa_path:
+            try:
+                data = json.loads(sa_path.read_text(encoding="utf-8"))
+                if data.get("type") == "service_account" and "private_key" in data:
+                    return data
+            except Exception:
+                pass
+        return None
+
+    def _get_service_account_token(self, sa: Dict[str, Any]) -> Optional[str]:
         now = time.time()
         if self._sa_token and now < self._sa_token_expiry - 60:
             return self._sa_token
 
         try:
-            sa = json.loads(sa_path.read_text(encoding="utf-8"))
             private_key = serialization.load_pem_private_key(
                 sa["private_key"].encode("utf-8"), password=None
             )
@@ -229,13 +253,13 @@ class DriveBaseClient:
         return None
 
     def get_active_token(self) -> Optional[str]:
-        sa_path = self._service_account_path()
-        if sa_path:
-            return self._get_service_account_token(sa_path)
+        sa = self._service_account_dict()
+        if sa:
+            return self._get_service_account_token(sa)
         return None
 
     def _fetch_via_drive_api(self) -> Tuple[str, List[Dict[str, Any]], Optional[str]]:
-        sa_path = self._service_account_path()
+        sa = self._service_account_dict()
         api_key = os.getenv("GOOGLE_API_KEY", "").strip()
 
         headers = dict(HTTP_HEADERS)
@@ -249,8 +273,8 @@ class DriveBaseClient:
         }
 
         token: Optional[str] = None
-        if sa_path:
-            token = self._get_service_account_token(sa_path)
+        if sa:
+            token = self._get_service_account_token(sa)
             if token:
                 headers["Authorization"] = f"Bearer {token}"
         elif api_key:

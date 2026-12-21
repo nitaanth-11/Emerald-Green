@@ -30,6 +30,7 @@ from drive_sync import (
 )
 
 POLL_INTERVAL_SECONDS = max(2, int(os.getenv("DRIVE_POLL_INTERVAL", "5")))
+IS_VERCEL = bool(os.getenv("VERCEL"))
 
 sync_service = DriveSyncService(folder_id=DEFAULT_FOLDER_ID)
 photos_service = WorkPhotosSyncService(folder_id=WORK_PHOTOS_FOLDER_ID)
@@ -100,6 +101,10 @@ async def drive_watcher_loop() -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    if IS_VERCEL:
+        yield
+        return
+
     watcher_task = asyncio.create_task(drive_watcher_loop())
     try:
         yield
@@ -157,8 +162,11 @@ async def get_articles(refresh: int = Query(default=1, ge=0, le=1)) -> JSONRespo
 
 
 @app.get("/api/articles/stream")
-async def stream_articles(request: Request) -> StreamingResponse:
-    """Server-Sent Events stream for instant browser updates when Drive articles change."""
+async def stream_articles(request: Request):
+    """Server-Sent Events stream for instant browser updates when Drive changes."""
+    if IS_VERCEL:
+        return Response(status_code=204)
+
     queue: asyncio.Queue[str] = asyncio.Queue()
     subscribers.add(queue)
 
@@ -197,8 +205,11 @@ async def get_work_photos(refresh: int = Query(default=1, ge=0, le=1)) -> JSONRe
 
 
 @app.get("/api/work-photos/stream")
-async def stream_work_photos(request: Request) -> StreamingResponse:
+async def stream_work_photos(request: Request):
     """Server-Sent Events stream for instant Work Gallery updates when Drive photos change."""
+    if IS_VERCEL:
+        return Response(status_code=204)
+
     queue: asyncio.Queue[str] = asyncio.Queue()
     photo_subscribers.add(queue)
 
@@ -395,7 +406,11 @@ class WardActionSubmission(BaseModel):
     note: str = Field(default="", max_length=1200)
 
 
-SUBMISSIONS_FILE = BASE_DIR / "submissions.json"
+from pathlib import Path
+
+SUBMISSIONS_FILE = (
+    Path("/tmp/submissions.json") if IS_VERCEL else (BASE_DIR / "submissions.json")
+)
 
 
 @app.post("/api/action/join")
