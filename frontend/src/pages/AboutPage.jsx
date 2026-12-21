@@ -116,7 +116,7 @@ export function AboutPage({ blogState }) {
               <RevealBlock delay={160}>
                 <div className="about-actions">
                   <Link to="/work" className="btn btn-primary btn-large">
-                    <span>Join Ward Watch — Explore Our Work</span>
+                    <span>Explore Our Work</span>
                     <span aria-hidden="true">→</span>
                   </Link>
                   <Link to="/location" className="btn btn-outline btn-large">

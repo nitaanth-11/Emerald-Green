@@ -1,18 +1,17 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { WORK_PROJECTS } from '../data/projects';
 import { ProjectModal } from '../components/ProjectModal';
 import { RevealBlock } from '../components/RevealBlock';
 import { WorkSection } from '../components/Sections';
 import { WorkGallery } from '../components/WorkGallery';
-import { useSmoothScroll } from '../context/SmoothScrollContext';
 
 export function WorkPage({ workPhotosState }) {
   const [selectedProject, setSelectedProject] = useState(null);
-  const { scrollTo } = useSmoothScroll();
+  const navigate = useNavigate();
 
-  const jumpToWardWatch = () => {
-    scrollTo('#join-action', { offset: -88 });
+  const jumpToContact = () => {
+    navigate('/location');
   };
 
   return (
@@ -40,8 +39,8 @@ export function WorkPage({ workPhotosState }) {
           </RevealBlock>
           <RevealBlock delay={140}>
             <p className="page-hero-lead">
-              Explore field photography from our on-ground conservation work, inspect each
-              environmental intervention below, or join the Ward Watch civic network.
+              Explore field photography from our on-ground conservation work and inspect each
+              environmental intervention below.
             </p>
           </RevealBlock>
         </div>
@@ -124,7 +123,7 @@ export function WorkPage({ workPhotosState }) {
       <ProjectModal
         project={selectedProject}
         onClose={() => setSelectedProject(null)}
-        onJumpToAction={jumpToWardWatch}
+        onJumpToAction={jumpToContact}
       />
     </main>
   );

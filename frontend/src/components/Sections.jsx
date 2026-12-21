@@ -76,7 +76,7 @@ export function AboutSection({ featuredArticle, isStandalone = false }) {
                 className="btn btn-primary btn-large"
                 onClick={(e) => scrollToSection('#work', e)}
               >
-                <span>Join Ward Watch — Explore Our Work</span>
+                <span>Explore Our Work</span>
                 <span aria-hidden="true">→</span>
               </Link>
               <Link
@@ -384,43 +384,9 @@ export function MissionVisionSection({ isStandalone = false }) {
 }
 
 /* ==========================================================================
-   4. OUR WORK SECTION (Scroll-Driven Horizontal Storytelling + Ward Watch)
+   4. OUR WORK SECTION (Drive Field Gallery + Scroll-Driven Horizontal Story)
    ========================================================================== */
 export function WorkSection({ isStandalone = false, workPhotosState }) {
-  // Ward Watch / Report Concretization Form State
-  const [formState, setFormState] = useState({
-    name: '',
-    email: '',
-    ward: '',
-    role: 'Ward Observer',
-    note: '',
-  });
-  const [submitStatus, setSubmitStatus] = useState({ state: 'idle', message: '' });
-
-  const handleActionSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitStatus({ state: 'submitting', message: '' });
-    try {
-      const res = await fetch('/api/action/join', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formState),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.detail || 'Submission failed');
-      setSubmitStatus({
-        state: 'success',
-        message: json.message || 'Thank you! Your report/registration has been recorded.',
-      });
-      setFormState({ name: '', email: '', ward: '', role: 'Ward Observer', note: '' });
-    } catch (err) {
-      setSubmitStatus({
-        state: 'error',
-        message: err.message || 'Could not submit right now. Please email us directly.',
-      });
-    }
-  };
-
   return (
     <div id="work" className="section-work-wrapper">
       {!isStandalone && workPhotosState && (
@@ -449,113 +415,6 @@ export function WorkSection({ isStandalone = false, workPhotosState }) {
         slides={WORK_PROJECTS}
         className="hstory-work"
       />
-
-      <section className="section section-work-action">
-        <div className="full-width-inner">
-          {/* Take Action / Report Unchecked Concretization Panel */}
-          <div className="ward-action-panel glass-panel" id="join-action" style={{ marginTop: 0 }}>
-            <div className="ward-action-info">
-              <span className="pill-slate">Take Civic Action</span>
-              <h3 className="ward-action-title">
-                Join the Ward Watch or Report Unchecked Concretization
-              </h3>
-              <p className="ward-action-desc">
-                Help document tree felling, open-space encroachment, floodplain paving, or join
-                upcoming public hearings in your Mumbai ward. Every field report strengthens our
-                open-data audits.
-              </p>
-              <ul className="mv-list">
-                <li>Sign up as a citizen ward observer in Goregaon, Aarey, or nearby wards</li>
-                <li>Receive notices for municipal public hearings &amp; zoning reviews</li>
-                <li>Submit ground notes or photo-documentation leads to our research team</li>
-              </ul>
-            </div>
-
-            <form className="ward-action-form" onSubmit={handleActionSubmit}>
-              <div className="form-row-two">
-                <label className="form-field">
-                  <span>Full Name *</span>
-                  <input
-                    type="text"
-                    required
-                    minLength={2}
-                    placeholder="Your name"
-                    value={formState.name}
-                    onChange={(e) => setFormState({ ...formState, name: e.target.value })}
-                  />
-                </label>
-                <label className="form-field">
-                  <span>Email Address *</span>
-                  <input
-                    type="email"
-                    required
-                    placeholder="you@example.com"
-                    value={formState.email}
-                    onChange={(e) => setFormState({ ...formState, email: e.target.value })}
-                  />
-                </label>
-              </div>
-
-              <div className="form-row-two">
-                <label className="form-field">
-                  <span>Ward / Neighborhood</span>
-                  <input
-                    type="text"
-                    placeholder="e.g. Goregaon East, P-South Ward"
-                    value={formState.ward}
-                    onChange={(e) => setFormState({ ...formState, ward: e.target.value })}
-                  />
-                </label>
-                <label className="form-field">
-                  <span>How You Want to Help</span>
-                  <select
-                    value={formState.role}
-                    onChange={(e) => setFormState({ ...formState, role: e.target.value })}
-                  >
-                    <option value="Ward Observer">Join as Ward Observer</option>
-                    <option value="Report Concretization / Tree Felling">
-                      Report Concretization / Tree Felling
-                    </option>
-                    <option value="Public Hearing & Policy Support">
-                      Public Hearing &amp; Policy Support
-                    </option>
-                    <option value="Data & Research Contributor">Data &amp; Research Contributor</option>
-                  </select>
-                </label>
-              </div>
-
-              <label className="form-field">
-                <span>Observation / Message</span>
-                <textarea
-                  rows={3}
-                  placeholder="Share location details, open-space concerns, or how you'd like to collaborate..."
-                  value={formState.note}
-                  onChange={(e) => setFormState({ ...formState, note: e.target.value })}
-                />
-              </label>
-
-              <div className="form-submit-row">
-                <button
-                  type="submit"
-                  className="btn btn-primary btn-large"
-                  disabled={submitStatus.state === 'submitting'}
-                >
-                  {submitStatus.state === 'submitting' ? 'Submitting...' : 'Submit to Ward Watch →'}
-                </button>
-                {submitStatus.message && (
-                  <span
-                    className={`form-feedback ${
-                      submitStatus.state === 'error' ? 'is-error' : 'is-ok'
-                    }`}
-                  >
-                    {submitStatus.message}
-                  </span>
-                )}
-              </div>
-            </form>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

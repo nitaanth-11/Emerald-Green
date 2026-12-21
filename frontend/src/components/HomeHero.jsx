@@ -57,9 +57,20 @@ export function HomeHero() {
 
       <div className="full-width-inner home-hero-inner">
         <div className="home-hero-content">
-          <div className="hero-eyebrow hero-stagger" style={{ '--stagger-idx': 0 }}>
-            <span className="hero-eyebrow-dot" aria-hidden="true" />
-            <span>Emerald Green Environment Trust</span>
+          <div className="hero-trust-masthead hero-stagger" style={{ '--stagger-idx': 0 }}>
+            <img
+              src="/logo.png"
+              alt=""
+              aria-hidden="true"
+              className="hero-masthead-crest"
+            />
+            <span className="hero-masthead-rule" aria-hidden="true" />
+            <div className="hero-masthead-text">
+              <span className="hero-masthead-name">Emerald Green Environment Trust</span>
+              <span className="hero-masthead-sub">
+                Mumbai &bull; Civic &amp; Environmental Conservation Trust
+              </span>
+            </div>
           </div>
 
           <h1 className="home-hero-title">

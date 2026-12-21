@@ -192,7 +192,7 @@ export function LocationPage() {
               </div>
               <div className="spotlight-actions">
                 <Link to="/work" className="btn btn-primary btn-large">
-                  <span>Join Ward Watch →</span>
+                  <span>Explore Our Work →</span>
                 </Link>
                 <a
                   href="mailto:emeraldgreen.env.trust@gmail.com"

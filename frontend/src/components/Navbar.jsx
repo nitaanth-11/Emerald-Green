@@ -53,9 +53,9 @@ export function Navbar() {
     setMenuOpen(false);
     e.preventDefault();
     if (isHome) {
-      scrollTo('#work', { offset: -84 });
+      scrollTo('#location', { offset: -84 });
     } else {
-      navigate('/work');
+      navigate('/location');
     }
   };
 
@@ -113,8 +113,8 @@ export function Navbar() {
               </a>
             );
           })}
-          <a href="/work" className="btn btn-primary nav-cta" onClick={handleJoinClick}>
-            Join Now
+          <a href="/location" className="btn btn-primary nav-cta" onClick={handleJoinClick}>
+            Contact Us
           </a>
         </nav>
       </div>

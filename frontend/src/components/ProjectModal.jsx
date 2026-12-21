@@ -102,7 +102,7 @@ export function ProjectModal({ project, onClose, onJumpToAction }) {
                   setTimeout(() => onJumpToAction(), 60);
                 }}
               >
-                <span>Join Ward Watch or Report</span>
+                <span>Contact the Trust</span>
                 <span aria-hidden="true">→</span>
               </button>
             )}
