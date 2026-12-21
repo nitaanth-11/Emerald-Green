@@ -63,6 +63,7 @@ def _load_dotenv(env_path: Path) -> None:
         pass
 
 
+_load_dotenv(BASE_DIR / ".env.local")
 _load_dotenv(BASE_DIR / ".env")
 
 LOCAL_ARTICLES_DIR = BASE_DIR / "articles"

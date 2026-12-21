@@ -5,6 +5,8 @@ __pycache__/
 .venv/
 venv/
 .env
+.env.local
+.neon
 service_account.json
 credentials.json
 submissions.json
@@ -12,6 +14,7 @@ submissions.json
 *.sqlite3
 
 # Node / React
+node_modules/
 frontend/node_modules/
 frontend/dist/
 my-react-app/
@@ -22,3 +25,6 @@ my-react-app/
 Thumbs.db
 
 .vercel
+.neon
+node_modules/
+.env.local
