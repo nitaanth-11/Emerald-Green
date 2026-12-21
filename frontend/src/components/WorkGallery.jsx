@@ -118,7 +118,6 @@ export function WorkGallery({ workPhotosState, compact = false }) {
                     </span>
                   </div>
                   <div className="work-photo-meta">
-                    <span className="work-photo-date">{photo.date}</span>
                     <h3 className="work-photo-title">{photo.title}</h3>
                   </div>
                 </button>
@@ -160,7 +159,6 @@ export function WorkGallery({ workPhotosState, compact = false }) {
                 <span className="pill-tag">
                   Photo {activeIndex + 1} of {photos.length}
                 </span>
-                <span className="work-lightbox-date">{activePhoto.date}</span>
                 <h3 className="work-lightbox-title">{activePhoto.title}</h3>
               </div>
 
@@ -225,10 +223,7 @@ export function WorkGallery({ workPhotosState, compact = false }) {
             </div>
 
             <div className="work-lightbox-footer">
-              <p className="work-lightbox-caption">
-                {activePhoto.caption}{' '}
-                <span className="work-lightbox-file">({activePhoto.name})</span>
-              </p>
+              <p className="work-lightbox-caption">{activePhoto.caption}</p>
 
               {photos.length > 1 && (
                 <div

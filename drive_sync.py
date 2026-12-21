@@ -531,31 +531,21 @@ class WorkPhotosSyncService(DriveBaseClient):
         # WhatsApp / camera style: PHOTO-2024-12-07-14-40-43
         m = re.match(r"^(?:PHOTO|IMG|DSC|WA|PXL)[-_]?(\d{4})[-_](\d{2})[-_](\d{2})", stem, re.IGNORECASE)
         if m:
-            y, mo, d = m.groups()
-            try:
-                dt = datetime(int(y), int(mo), int(d))
-                date_str = dt.strftime("%B %d, %Y")
-            except Exception:
-                date_str = f"{y}-{mo}-{d}"
             title = f"Field Documentation #{index_num:02d}"
-            caption = f"On-ground environmental field documentation captured on {date_str}."
-            return title, caption, date_str
+            caption = "On-ground environmental conservation and field documentation by Emerald Green Environment Trust."
+            return title, caption, ""
 
         # Generic YYYY-MM-DD prefix
         m2 = re.match(r"^(\d{4})-(\d{2})-(\d{2})[_\-\s]+(.+)$", stem)
         if m2:
-            y, mo, d, rest = m2.groups()
-            try:
-                date_str = datetime(int(y), int(mo), int(d)).strftime("%B %d, %Y")
-            except Exception:
-                date_str = f"{y}-{mo}-{d}"
+            _, _, _, rest = m2.groups()
             clean = re.sub(r"[_-]+", " ", rest).strip().title()
-            return clean, f"Field photograph — {clean} ({date_str}).", date_str
+            return clean, f"Field photograph — {clean}.", ""
 
         clean = re.sub(r"[_-]+", " ", stem).strip()
         title = clean.title() if clean else f"Field Photograph #{index_num:02d}"
-        caption = f"On-ground work documentation by Emerald Green Environment Trust."
-        return title, caption, fallback_date or "Field Archive"
+        caption = "On-ground work documentation by Emerald Green Environment Trust."
+        return title, caption, ""
 
     def _scan_local_photos(self) -> List[Dict[str, Any]]:
         items: List[Dict[str, Any]] = []
