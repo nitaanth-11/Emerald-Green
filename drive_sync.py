@@ -1378,7 +1378,7 @@ class DriveSyncService(DriveBaseClient):
         """
         mtime_fmt = self.format_date(mtime_raw)
         date_from_name, _ = self._extract_date_from_name(name)
-        published_date = date_from_name or mtime_fmt or "Published via Drive"
+        published_date = date_from_name or mtime_fmt or "Published"
         low_name = name.lower()
         ext = Path(name).suffix.lower()
 
@@ -1411,7 +1411,7 @@ class DriveSyncService(DriveBaseClient):
                 publisher=publisher,
                 published_date=published_date,
                 external_url=external_url,
-                description=f"Structured dataset ({max(0, len(all_rows) - 1)} records) synced from Google Drive.",
+                description=f"Structured official dataset ({max(0, len(all_rows) - 1)} records) available for public verification.",
                 preview_rows=[r[:8] for r in all_rows[:12]],
                 total_rows=max(0, len(all_rows) - 1),
             )
@@ -1541,9 +1541,9 @@ class DriveSyncService(DriveBaseClient):
                 parsed = {
                     "title": fallback_title,
                     "meta": {},
-                    "blocks": [{"type": "paragraph", "text": "Document synced from Google Drive."}],
-                    "paragraphs": ["Document synced from Google Drive."],
-                    "summary": "Document synced from Google Drive.",
+                    "blocks": [{"type": "paragraph", "text": "Full publication document."}],
+                    "paragraphs": ["Full publication document."],
+                    "summary": "Full publication document.",
                     "citations": [],
                 }
 
@@ -1554,7 +1554,7 @@ class DriveSyncService(DriveBaseClient):
             category = meta.get("category") or (
                 "Population Density & Urban Health"
                 if any(k in parsed["title"].lower() for k in ("population", "density", "overcrowding"))
-                else "Drive Publication"
+                else "Research Publication"
             )
 
             doc_source = SourceItem(
@@ -1570,7 +1570,7 @@ class DriveSyncService(DriveBaseClient):
                 publisher=publisher,
                 published_date=pub_date,
                 external_url=external_url,
-                description=f"Primary source publication synced from {origin.title()} ({name}).",
+                description=f"Primary source publication ({name}).",
             )
 
             pub_sources: List[Dict[str, Any]] = [asdict(doc_source)]
@@ -1636,7 +1636,7 @@ class DriveSyncService(DriveBaseClient):
                 publisher="Emerald Green Environment Trust",
                 published_date=published_date,
                 external_url=external_url,
-                description=f"Visual field dispatch uploaded to Google Drive ({name}).",
+                description=f"Visual field documentation ({name}).",
             )
             caption = f"Visual field documentation published on {published_date}."
             art = ArticleItem(

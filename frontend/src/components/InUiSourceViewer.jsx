@@ -400,7 +400,7 @@ function InUiDocumentViewer({ fileId, source }) {
   if (!docData) {
     return (
       <div className="inui-viewer-state">
-        <p>{source?.description || 'Primary publication record from Google Drive.'}</p>
+        <p>{source?.description || 'Primary publication record.'}</p>
       </div>
     );
   }

@@ -40,8 +40,8 @@ export function WorkPage({ workPhotosState }) {
           </RevealBlock>
           <RevealBlock delay={140}>
             <p className="page-hero-lead">
-              Explore live field photography synced directly from our Google Drive archive, inspect
-              each environmental intervention below, or join the Ward Watch civic network.
+              Explore field photography from our on-ground conservation work, inspect each
+              environmental intervention below, or join the Ward Watch civic network.
             </p>
           </RevealBlock>
         </div>

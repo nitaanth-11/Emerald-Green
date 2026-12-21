@@ -37,7 +37,7 @@ function buildShortIntro(article) {
 }
 
 export function BlogPage({ blogState, engagement, onOpenSource }) {
-  const { articles, sheets, syncing, refreshArticles } = blogState;
+  const { articles, sheets } = blogState;
   const [activeTab, setActiveTab] = useState('all'); // 'all' | 'blogs' | 'papers' | 'datasets'
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -94,7 +94,7 @@ export function BlogPage({ blogState, engagement, onOpenSource }) {
             <RevealBlock>
               <span className="journal-masthead-tag">
                 <span className="journal-masthead-dot" aria-hidden="true" />
-                <span>Emerald Green Journal • Ordered Latest First From Drive</span>
+                <span>Emerald Green Journal • Latest Publications</span>
               </span>
             </RevealBlock>
             <RevealBlock delay={70}>
@@ -104,24 +104,12 @@ export function BlogPage({ blogState, engagement, onOpenSource }) {
             </RevealBlock>
             <RevealBlock delay={140}>
               <p className="page-hero-lead">
-                Browse the indexed catalog below — newest Drive publications appear first with a
-                visual introduction. Like, comment, inspect authorised sources on-page, or open any
-                full article.
+                Browse the indexed catalog below — newest publications appear first with a visual
+                introduction. Like, comment, inspect authorised sources on-page, or open any full
+                article.
               </p>
             </RevealBlock>
           </div>
-
-          <RevealBlock delay={160} className="blog-hero-sync">
-            <button
-              type="button"
-              className="btn btn-outline btn-sync"
-              onClick={refreshArticles}
-              disabled={syncing}
-            >
-              <span className={`live-dot ${syncing ? 'is-pulsing' : ''}`} />
-              <span>{syncing ? 'Syncing Drive...' : 'Live Sync Now'}</span>
-            </button>
-          </RevealBlock>
         </div>
       </section>
 
@@ -263,7 +251,7 @@ export function BlogPage({ blogState, engagement, onOpenSource }) {
                     <h2 className="light-card-title">{sheet.name}</h2>
                     <p className="light-card-intro">
                       {sheet.description ||
-                        'Live structured official dataset synced from Google Drive for public verification.'}
+                        'Structured official dataset available for public verification.'}
                     </p>
                     <div className="light-card-footer">
                       <button
@@ -387,8 +375,8 @@ export function BlogPage({ blogState, engagement, onOpenSource }) {
                 <span className="light-kicker">Verified Print Press • Authorised Sources</span>
                 <h2 className="light-shelf-title">Published Newspaper &amp; Paper Articles</h2>
                 <p className="light-shelf-sub">
-                  Original scanned newspaper clippings and print reports from Drive — click any
-                  paper article to read all pages directly on screen without leaving the site.
+                  Original scanned newspaper clippings and print reports — click any paper article
+                  to read all pages directly on screen without leaving the site.
                 </p>
               </div>
 

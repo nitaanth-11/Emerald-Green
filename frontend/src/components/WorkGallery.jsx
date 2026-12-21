@@ -7,7 +7,7 @@ import { useSmoothScroll } from '../context/SmoothScrollContext';
  * immediately without scroll-reveal hiding, with an interactive zero-redirect In-UI Lightbox.
  */
 export function WorkGallery({ workPhotosState, compact = false }) {
-  const { data, photos = [], loading, syncing, refreshPhotos } = workPhotosState || {};
+  const { photos = [], loading } = workPhotosState || {};
   const [activeIndex, setActiveIndex] = useState(-1);
   const [zoomed, setZoomed] = useState(false);
   const [showAll, setShowAll] = useState(!compact);
@@ -16,9 +16,6 @@ export function WorkGallery({ workPhotosState, compact = false }) {
 
   const visiblePhotos = showAll ? photos : photos.slice(0, 6);
   const activePhoto = activeIndex >= 0 && activeIndex < photos.length ? photos[activeIndex] : null;
-  const driveFolderUrl =
-    data?.folder_url ||
-    'https://drive.google.com/drive/folders/1vmRBLbWyk2941ZWBw_ugCTGxj72CoftI?usp=drive_link';
 
   useEffect(() => {
     if (!activePhoto) return undefined;
@@ -63,42 +60,25 @@ export function WorkGallery({ workPhotosState, compact = false }) {
     <section
       id="field-gallery"
       className="work-gallery-section"
-      aria-label="On-Ground Field Photography Gallery from Google Drive"
+      aria-label="On-Ground Field Photography Gallery"
     >
       <div className="full-width-inner">
         <div className="work-gallery-header">
           <div>
-            <span className="eyebrow">Live Field Photography • Synced From Our Google Drive</span>
+            <span className="eyebrow">Field Photography</span>
             <h2 className="section-title work-gallery-title">
-              Our Work on the Ground — Drive Photo Showcase
+              Our Work on the Ground
             </h2>
             <p className="section-subtitle">
-              Real field documentation photographs pulled directly from our Google Drive archive.
-              Click any photo to inspect full-screen right on this page.
+              On-ground field documentation photographs from our conservation initiatives. Click any
+              photo to inspect full-screen right on this page.
             </p>
           </div>
 
           <div className="work-gallery-actions">
             <span className="work-gallery-count">
-              <strong>{photos.length}</strong> {photos.length === 1 ? 'Photo' : 'Photos'} on Drive
+              <strong>{photos.length}</strong> {photos.length === 1 ? 'Photograph' : 'Photographs'}
             </span>
-            <button
-              type="button"
-              className="btn btn-outline btn-sync"
-              onClick={refreshPhotos}
-              disabled={syncing}
-            >
-              <span className={`live-dot ${syncing ? 'is-pulsing' : ''}`} />
-              <span>{syncing ? 'Syncing Drive...' : 'Sync Drive Photos'}</span>
-            </button>
-            <a
-              href={driveFolderUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-cite"
-            >
-              Drive Archive ↗
-            </a>
           </div>
         </div>
 
@@ -110,10 +90,7 @@ export function WorkGallery({ workPhotosState, compact = false }) {
           </div>
         ) : visiblePhotos.length === 0 ? (
           <div className="work-gallery-empty glass-panel">
-            <p>
-              No field photographs found yet. Upload images to the connected Google Drive folder and
-              they will appear here automatically.
-            </p>
+            <p>Field photographs will appear here shortly.</p>
           </div>
         ) : (
           <>
@@ -136,7 +113,6 @@ export function WorkGallery({ workPhotosState, compact = false }) {
                     />
                     <div className="work-photo-scrim" aria-hidden="true" />
                     <span className="work-photo-index">{String(idx + 1).padStart(2, '0')}</span>
-                    <span className="work-photo-drive-pill">Google Drive</span>
                     <span className="work-photo-zoom-hint" aria-hidden="true">
                       Inspect ⤢
                     </span>
@@ -156,7 +132,7 @@ export function WorkGallery({ workPhotosState, compact = false }) {
                   className="btn btn-primary"
                   onClick={() => setShowAll(true)}
                 >
-                  <span>Show All {photos.length} Drive Photos Here</span>
+                  <span>Show All {photos.length} Photographs</span>
                 </button>
               </div>
             )}

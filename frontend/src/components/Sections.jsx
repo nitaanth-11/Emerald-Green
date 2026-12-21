@@ -166,8 +166,6 @@ export function BlogSection({
   articles,
   pdfs,
   sheets,
-  syncing,
-  onRefresh,
   engagement,
   onOpenSource,
   isStandalone = false,
@@ -182,22 +180,11 @@ export function BlogSection({
         <SectionSubheading
           eyebrow="Density & Land-Use Observatory • Latest First"
           title="Emerald Green Research & Field Journal"
-          subtitle="Indexed articles and authorised paper publications synced live from Google Drive — read an introduction below or open the full article to like, comment, and inspect sources."
+          subtitle="Indexed articles and authorised paper publications — read an introduction below or open the full article to like, comment, and inspect sources."
           pagePath="/blog"
           buttonLabel="Open Full Blog Directory"
           isStandalone={isStandalone}
           inView={inView}
-          animation={
-            <button
-              type="button"
-              className="btn light-btn-outline btn-sync"
-              onClick={onRefresh}
-              disabled={syncing}
-            >
-              <span className={`live-dot ${syncing ? 'is-pulsing' : ''}`} />
-              <span>{syncing ? 'Syncing Drive...' : 'Live Sync Now'}</span>
-            </button>
-          }
         />
 
         {/* Indexed Light-Paper Article Cards (Supporting Image + Introduction ONLY, Latest First) */}
